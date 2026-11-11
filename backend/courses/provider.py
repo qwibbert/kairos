@@ -461,6 +461,8 @@ class Provider:
 
             logging.info(f"Created new remote instititution with id {institution_id}")
 
+        year = int(course_diff.b_year)
+
         # Upload new courses
         for course in track(
             course_diff.new_courses.iter_rows(named=True),
@@ -470,6 +472,7 @@ class Provider:
                 institution_id=institution_id,
                 remote=remote,
                 course_code=course.get("course_code"),
+                year=year,
                 title=course.get("title"),
                 instructor=course.get("instructor"),
                 weight=course.get("weight"),
@@ -480,7 +483,7 @@ class Provider:
             course_diff.removed_courses.iter_rows(named=True),
             description="Uploading removed courses...",
         ):
-            self._remove_course(remote, course.get("course_code"))
+            self._remove_course(remote, course.get("course_code"), institution_id, year)
 
         # Update titles
         for course in track(
@@ -491,6 +494,7 @@ class Provider:
                 institution_id=institution_id,
                 remote=remote,
                 course_code=course.get("course_code"),
+                year=year,
                 title=course.get("title_b"),
             )
 
@@ -503,6 +507,7 @@ class Provider:
                 institution_id=institution_id,
                 remote=remote,
                 course_code=course.get("course_code"),
+                year=year,
                 instructor=course.get("instructor_b"),
             )
 
@@ -515,12 +520,13 @@ class Provider:
                 institution_id=institution_id,
                 remote=remote,
                 course_code=course.get("course_code"),
+                year=year,
                 weight=course.get("weight_b"),
             )
 
-        if institution and institution.get("academic_year") != course_diff.b_year:
+        if institution and int(institution.get("academic_year") or 0) != year:
             r = requests.patch(
-                url=f"{remote.url}/api/collections/institutions/records",
+                url=f"{remote.url}/api/collections/institutions/records/{institution_id}",
                 headers={"Authorization": remote.token},
                 json={
                     "academic_year": course_diff.b_year,
@@ -532,15 +538,16 @@ class Provider:
         remote,
         institution_id: str,
         course_code: str,
+        year: int,
         title: str | None = None,
         instructor: str | None = None,
         weight: str | None = None,
     ):
         """Uploads a given course to the remote database."""
 
-        # Check if course already exists.
+        # Check if course already exists for this institution and academic year.
         r = requests.get(
-            url=f'{remote.url}/api/collections/courses/records?filter=course_code="{course_code}"',
+            url=f'{remote.url}/api/collections/courses/records?filter=course_code="{course_code}"%26%26institution="{institution_id}"%26%26academic_year={year}',
             headers={"Authorization": remote.token},
         )
 
@@ -564,6 +571,7 @@ class Provider:
                     "title": title if title else course["title"],
                     "instructor": instructor if instructor else course["instructor"],
                     "weight": weight if weight else course["weight"],
+                    "academic_year": year,
                     "provider_id": institution_id,
                 },
             )
@@ -585,6 +593,7 @@ class Provider:
                     "course_code": course_code,
                     "instructor": instructor,
                     "weight": weight,
+                    "academic_year": year,
                     "institution": institution_id,
                 },
             )
@@ -596,11 +605,11 @@ class Provider:
             elif r.status_code == 403:
                 raise Exception("PocketBase superuser token not valid.")
 
-    def _remove_course(self, remote, course_code: str):
+    def _remove_course(self, remote, course_code: str, institution_id: str, year: int):
         """Removes specified course from remote database."""
-        # Check if course exists.
+        # Check if course exists for this institution and academic year.
         r = requests.get(
-            url=f'{remote.url}/api/collections/courses/records?filter=course_code="{course_code}"',
+            url=f'{remote.url}/api/collections/courses/records?filter=course_code="{course_code}"%26%26institution="{institution_id}"%26%26academic_year={year}',
             headers={"Authorization": remote.token},
         )
 

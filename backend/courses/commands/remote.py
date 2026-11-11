@@ -10,7 +10,7 @@ def remote_fetch_command(provider_id: str, year: str, force: bool):
     provider = Provider(provider_id)
     remote = Remote()
 
-    results = remote.fetch_courses(provider_id, force)
+    results = remote.fetch_courses(provider_id, force, year)
 
     if results is None:
         return
@@ -55,7 +55,7 @@ def remote_upload_command(provider_id: str | None, year: str, force: bool):
                 logging.warning(
                     f"Latest remote dataset not already present for {provider.id}, starting fetch procedure."
                 )
-                fetch()
+                remote_fetch_command(provider.id, None, force)
                 if not provider.is_uptodate():
                     logging.error(
                         "Remote dataset still not present after fetching procedure, aborting."

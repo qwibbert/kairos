@@ -13,7 +13,7 @@ class Remote:
         self.url = creds["url"]
         self.token = creds["token"]
 
-    def fetch_courses(self, provider_id, force: bool):
+    def fetch_courses(self, provider_id, force: bool, year: str | None = None):
         """Fetch courses from remote database."""
         provider_o = Provider(provider_id)
 
@@ -36,20 +36,23 @@ class Remote:
             return
 
         provider_year = provider.get("academic_year")
-        if provider_o.remote_present(provider_year):
+        fetch_year = year if year is not None else provider_year
+        if provider_o.remote_present(fetch_year):
             if force:
                 logging.info(
-                    f"Remote dataset for year {provider_year} of {provider_id} already present, overwriting as force flag is present."
+                    f"Remote dataset for year {fetch_year} of {provider_id} already present, overwriting as force flag is present."
                 )
             else:
                 logging.warning(
-                    f"Remote dataset for year {provider_year} of {provider_id} already present, skipping fetch procedure."
+                    f"Remote dataset for year {fetch_year} of {provider_id} already present, skipping fetch procedure."
                 )
                 return
 
         logging.debug(
-            f"Found remote provider for {provider_id}, up-to-date for {provider_year}."
+            f"Found remote provider for {provider_id}, up-to-date for {fetch_year}."
         )
+
+        year_filter = f"%26%26academic_year={fetch_year}" if fetch_year is not None else ""
 
         total = None
         page = 1
@@ -62,7 +65,7 @@ class Remote:
 
             while not progress.finished:
                 r = requests.get(
-                    url=f'{self.url}/api/collections/courses/records?page={page}&skipTotal={"false" if total is None else "true"}&filter=institution.provider_id="{provider_id}"',
+                    url=f'{self.url}/api/collections/courses/records?page={page}&skipTotal={"false" if total is None else "true"}&filter=institution.provider_id="{provider_id}"{year_filter}',
                     headers={"Authorization": self.token},
                 )
 
@@ -100,7 +103,7 @@ class Remote:
                     page += 1
 
         logging.info(f"Fetch process finished for {provider_id}.")
-        return results, provider_year
+        return results, fetch_year
 
 
 def store_creds(url: str, token: str):
