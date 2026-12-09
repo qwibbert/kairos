@@ -22,6 +22,7 @@
 	"add_course": "Add course",
     "import_course": "Import course",
     "search_course": "Search for a course",
+    "courses_shown": "{{shown}} of {{total}} courses",
     "loading_institutions": "Loading institutions",
 	"error_institutions_fetch": "Problem occured while fetching institutions",
     "vine_change": "Change Vine",

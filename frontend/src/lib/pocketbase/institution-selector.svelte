@@ -16,7 +16,7 @@
 {:then institutions}
 	<select bind:value={selected_institution} class="select">
 		{#each institutions as institution (institution.id)}
-			<option value={institution.id}>{institution.name} ({institution.country})</option>
+			<option value={institution.id}>{institution.name} ({institution.country_code})</option>
 		{/each}
 	</select>
 {:catch}

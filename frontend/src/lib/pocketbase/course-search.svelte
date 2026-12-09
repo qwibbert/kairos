@@ -3,7 +3,7 @@
 	import type { ListResult } from 'pocketbase';
 
 	import { client } from './';
-	import type { CoursesResponse } from './pocketbase-types';
+	import type { CoursesResponse } from './types';
 
 	interface Props {
 		courses_result: ListResult<CoursesResponse> | 'ERROR' | undefined;
@@ -23,13 +23,13 @@
 		item_count = $bindable(),
 	}: Props = $props();
 
+	let search_string: string = $state('');
+
 	$effect(() => {
-		if (page) {
+		if (institution) {
 			run_search();
 		}
-	})
-
-	let search_string: string = $state('');
+	});
 
 	async function run_search() {
 		loading_results = true;
@@ -59,12 +59,8 @@
 	disabled={!institution}
 	class="input"
 	placeholder={i18next.t('vines:search_course')}
-	bind:value={
-		() => search_string,
-		(s) => {
-			search_string = s;
-			run_search();
-		}
-	}
-	onchange={run_search}
+	onchange={(e) => {
+		search_string = e.currentTarget.value;
+		page = 1;
+	}}
 />

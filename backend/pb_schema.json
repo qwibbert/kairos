@@ -881,6 +881,18 @@
       },
       {
         "hidden": false,
+        "id": "number660268833",
+        "max": null,
+        "min": null,
+        "name": "academic_year",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "hidden": false,
         "id": "autodate2990389176",
         "name": "created",
         "onCreate": true,
@@ -971,6 +983,18 @@
         "required": true,
         "system": false,
         "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "number660268833",
+        "max": null,
+        "min": null,
+        "name": "academic_year",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
       },
       {
         "hidden": false,

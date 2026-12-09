@@ -22,6 +22,7 @@
 	"add_course": "Voeg vak toe",
 	"import_course": "Importeer vak",
 	"search_course": "Zoek naar vakken",
+	"courses_shown": "{{shown}} van {{total}} vakken",
 	"loading_institutions": "Onderwijsinstellingen laden",
 	"error_institutions_fetch": "Probleem opgetreden bij het ophalen van onderwijsinstellingen",
     "vine_change": "Tros wijzigen",

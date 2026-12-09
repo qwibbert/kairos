@@ -130,22 +130,22 @@
 			>
 				{#if courses_result && courses_result != 'ERROR'}
 					<ul class="list w-full">
-						<li class="p-4 pb-2 text-xs opacity-60 tracking-wide">
-							Courses {item_count > 0 ? `(${item_count} results)` : ''}
-						</li>
 						{#each courses_result?.items as course (course.id)}
 							<li
-								class="list-row"
+								class="list-row text-center"
 								id={course.title == 'Inleiding tot het programmeren' ? 'tour-course' : ''}
 							>
-								<div>
-									<BookText class="size-[1.2em]" />
-								</div>
+								<BookText class="size-[1.2em] self-center" />
 								<div>
 									<div>{course.title}</div>
-									<div class="text-xs uppercase font-semibold opacity-60">
-										{course.course_code}
-										{course.instructor}
+									<div
+										class="text-xs uppercase font-semibold opacity-60 flex flex-wrap justify-center gap-x-2"
+									>
+										<span>{course.course_code}</span>
+										<span>{course.instructor}</span>
+										{#if course.academic_year}
+											<span>{course.academic_year}</span>
+										{/if}
 									</div>
 								</div>
 								{#if app_state.vine_tree.findVineWithPropValue('course_id', course.id)}
@@ -164,6 +164,14 @@
 							No results
 						{/each}
 					</ul>
+					{#if item_count > 0}
+						<p class="text-xs opacity-60">
+							{i18next.t('vines:courses_shown', {
+								shown: courses_result?.items.length,
+								total: item_count,
+							})}
+						</p>
+					{/if}
 					{#if page_count > 1}
 						<div class="join mb-[5%]">
 							<button class="join-item btn" disabled={page == 1} onclick={() => page--}>«</button>
