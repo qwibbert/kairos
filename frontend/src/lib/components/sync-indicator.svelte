@@ -8,59 +8,38 @@
 	import { settings_sync_state } from '../../db/settings/client';
 	import { vines_sync_state } from '../../db/vines/client';
 
-	let sync_history: Array<{
-		collection: 'sessions' | 'settings' | 'vines';
-		type: 'PUSH' | 'PULL';
-		timestamp: number;
-	}> = $state([]);
 	let settings_active = $state(false);
 	let vines_active = $state(false);
 	let sessions_active = $state(false);
 
 	onMount(() => {
-		settings_sync_state?.sent$.subscribe((doc) => {
-			sync_history.push({ collection: 'settings', type: 'PUSH', timestamp: Date.now() });
-		});
+		const subs = [
+			settings_sync_state?.active$.subscribe((bool) => {
+				if (bool) {
+					last_sync = DateTime.now();
+				}
 
-		settings_sync_state?.received$.subscribe((doc) => {
-			sync_history.push({ collection: 'settings', type: 'PULL', timestamp: Date.now() });
-		});
+				settings_active = bool;
+			}),
 
-		settings_sync_state?.active$.subscribe((bool) => {
-			if (bool) {
-				last_sync = DateTime.now();
-			}
+			vines_sync_state?.active$.subscribe((bool) => {
+				if (bool) {
+					last_sync = DateTime.now();
+				}
 
-			settings_active = bool;
-		});
+				vines_active = bool;
+			}),
 
-		vines_sync_state?.sent$.subscribe((doc) => {
-			sync_history.push({ collection: 'vines', type: 'PUSH', timestamp: Date.now() });
-		});
+			sessions_sync_state?.active$.subscribe((bool) => {
+				if (bool) {
+					last_sync = DateTime.now();
+				}
 
-		vines_sync_state?.received$.subscribe((doc) => {
-			sync_history.push({ collection: 'vines', type: 'PULL', timestamp: Date.now() });
-		});
+				sessions_active = bool;
+			}),
+		].filter((s) => s !== undefined);
 
-		vines_sync_state?.active$.subscribe((bool) => {
-			if (bool) {
-				last_sync = DateTime.now();
-			}
-
-			vines_active = bool;
-		});
-
-		sessions_sync_state?.received$.subscribe((doc) => {
-			sync_history.push({ collection: 'sessions', type: 'PULL', timestamp: Date.now() });
-		});
-
-		sessions_sync_state?.active$.subscribe((bool) => {
-			if (bool) {
-				last_sync = DateTime.now();
-			}
-
-			sessions_active = bool;
-		});
+		return () => subs.forEach((s) => s.unsubscribe());
 	});
 
 	let last_sync: DateTime | undefined = $state(undefined);

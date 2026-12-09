@@ -33,10 +33,13 @@ export async function tick(app_state: AppState): Promise<SessionDocument | null>
 async function handle_session_complete(app_state: AppState): Promise<SessionDocument | null> {
     if (!app_state.settings?.auto_start) {
         clearInterval(app_state.timer_interval);
-    }
+        app_state.timer_interval = null;
 
-    if (app_state.wake_lock) {
-        await app_state.wake_lock.release();
+        if (app_state.wake_lock) {
+            await app_state.wake_lock.release();
+            app_state.wake_lock = null;
+        }
+
     }
 
     document.title = 'Kairos';

@@ -39,7 +39,6 @@
 
 	// === STATE VARIABLES ===
 	const app_state = get_app_state();
-	let sessions: SessionDocument[] | null = $state(null);
 	const remaining_time = $derived(
 		app_state.session ? app_state.session.time_target - app_state.session.get_time_elapsed() : 0,
 	);
@@ -47,14 +46,6 @@
 	const seconds = $derived(remaining_time % 60);
 	let start_button = $state<HTMLButtonElement>();
 	let block_keyboard_shortcuts = $state(false);
-
-	// === DATABASE QUERIES ===
-	const settings_query = db.settings.findOne('1');
-	const sessions_query = db.sessions.find();
-
-	sessions_query.$.subscribe((e) => {
-		if (e) sessions = e;
-	});
 
 	onMount(async () => {
 		const resumeable_session = await db.sessions.get_last_resumable();
@@ -130,12 +121,7 @@
 
 		app_state.timer_interval = setInterval(async () => {
 			if (!app_state.session || app_state.session.status !== SessionStatus.Active) {
-				clearInterval(app_state.timer_interval ?? undefined);
-				app_state.timer_interval == null;
-
-				if (app_state.wake_lock) {
-					await app_state.wake_lock.release();
-				}
+				await stop_timer();
 				return;
 			} else if (!app_state.timer_interval) {
 				return;
@@ -155,11 +141,8 @@
 	async function pause_session() {
 		if (app_state.session) {
 			app_state.session = await app_state.session.pause();
-			clearInterval(app_state.timer_interval ?? undefined);
-			app_state.timer_interval = null;
-			if (app_state.wake_lock) {
-				await app_state.wake_lock.release();
-			}
+			
+			await stop_timer();
 		}
 	}
 
@@ -173,12 +156,19 @@
 			if (app_state.settings?.auto_start) {
 				await start_session();
 			} else {
-				clearInterval(app_state.timer_interval ?? undefined);
-				app_state.timer_interval = null;
-				if (app_state.wake_lock) {
-					await app_state.wake_lock.release();
-				}
+				await stop_timer();
 			}
+		}
+	}
+
+	async function stop_timer() {
+		if (app_state.timer_interval) {
+			clearInterval(app_state.timer_interval);
+			app_state.timer_interval = null;
+		}
+		if (app_state.wake_lock) {
+			await app_state.wake_lock.release();
+			app_state.wake_lock = null;
 		}
 	}
 </script>
