@@ -4,6 +4,7 @@ import type { VinesDocType, VinesDocument } from '$db/vines/define';
 import type { RxChangeEvent, RxDocumentData } from 'rxdb';
 
 import { Logger } from '$lib/logger';
+import type { CourseMetadata } from '$lib/pocketbase/courses';
 
 import { VineError, VineErrorFactory } from './errors';
 import { Vine } from './vine';
@@ -394,5 +395,14 @@ export class VineTreeNode {
 		what: Omit<Partial<VinesDocType>, 'updated_at' | 'created_at'>,
 	): Promise<void | VineError> {
 		return this.#vine.update(what);
+	}
+
+	/**
+	 * Applies the metadata of a more recent catalogue record to this node's vine.
+	 * @param latest Newest catalogue record of the course this vine is based on.
+	 * @returns `void` or `VineError` if a database error occured.
+	 */
+	async apply_course_update(latest: CourseMetadata): Promise<void | VineError> {
+		return this.#vine.apply_course_update(latest);
 	}
 }

@@ -12,6 +12,7 @@
 	import Home from 'lucide-svelte/icons/home';
 	import Pencil from 'lucide-svelte/icons/pencil';
 	import Plus from 'lucide-svelte/icons/plus';
+	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import SquareCheck from 'lucide-svelte/icons/square-check';
 	import Trash from 'lucide-svelte/icons/trash';
 	import { Settings } from 'src/settings/settings.svelte';
@@ -20,11 +21,17 @@
 	import Alert from '$lib/components/alert.svelte';
 	import VinesIcon from '$lib/components/ui/vines-icon.svelte';
 	import { get_app_state } from '$lib/context';
+	import {
+		type CourseLatest,
+		course_discontinued,
+		course_update_available,
+	} from '$lib/pocketbase/courses';
 	import { push_toast } from '$lib/toasts';
 
 	import { VineError } from '../errors';
 	import { Vine } from '../vine';
 	import { VineTreeNode } from '../vine-tree.svelte';
+	import CourseUpdateModal from './course-update-modal.svelte';
 	import ImportCourseModal from './import-course-modal.svelte';
 	import VineSelectModal from './vine-select-modal.svelte';
 
@@ -41,6 +48,28 @@
 
 		return [...(ancestors ?? []), parent_vine];
 	});
+
+	function course_latest_for(node: VineTreeNode): CourseLatest | undefined {
+		return app_state.course_latest[node.getDocProp('course_code') ?? ''];
+	}
+
+	function course_has_update(node: VineTreeNode): boolean {
+		return course_update_available(node.getDocProp('course_id'), course_latest_for(node));
+	}
+
+	function course_is_discontinued(node: VineTreeNode): boolean {
+		return course_discontinued(course_latest_for(node));
+	}
+
+	async function review_course_update(node: VineTreeNode) {
+		const latest = course_latest_for(node);
+
+		if (!latest) {
+			return;
+		}
+
+		await modals.open(CourseUpdateModal as any, { vine: node, latest });
+	}
 
 	let vine_editing = $state<VineTreeNode | null>(null);
 	let vine_moving = $state<VineTreeNode | null>(null);
@@ -222,8 +251,27 @@
 			<p>{node.getDocProp('title')}</p>
 		{/if}
 		{#if node.getDocProp('type') == VineType.Course}
-			<div class="flex flex-row">
+			<div class="flex flex-row flex-wrap items-center justify-center gap-1">
 				<span class="badge badge-soft badge-primary">{node.getDocProp('course_code')}</span>
+				{#if course_is_discontinued(node)}
+					<span
+						class="badge badge-soft text-xs"
+						title={i18next.t('vines:course_discontinued_text', {
+							year: course_latest_for(node)?.latest_academic_year,
+						})}
+					>
+						{i18next.t('vines:course_discontinued')}
+					</span>
+				{/if}
+				{#if course_has_update(node)}
+					<button
+						class="btn btn-xs btn-warning gap-1"
+						onclick={() => review_course_update(node)}
+					>
+						<RefreshCw class="size-[1em]" />
+						{i18next.t('vines:course_update_available')}
+					</button>
+				{/if}
 			</div>
 		{/if}
 	</div>

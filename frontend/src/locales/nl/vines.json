@@ -31,5 +31,19 @@
     "err_vine_in_vine": "Kan geen tros binnenin zichzelf plaatsen",
     "err_course_in_course": "Kan geen vak in een ander vak plaatsen",
     "err_course_import": "Vak toevoegen mislukt",
-    "err_course_import_text": "Het vak kon niet aan je trossen worden toegevoegd, probeer het opnieuw"
+    "err_course_import_text": "Het vak kon niet aan je trossen worden toegevoegd, probeer het opnieuw",
+    "course_update_available": "Update beschikbaar",
+    "course_update_header": "Update beschikbaar voor vak",
+    "course_update_text": "De gegevens van {{code}} zijn gewijzigd sinds je dit vak  toevoegde.",
+    "course_field_title": "Titel",
+    "course_field_instructor": "Lesgever",
+    "course_field_weight": "Studiepunten",
+    "course_update_year_only": "Enkel het academiejaar is veranderd, de rest van de gegevens zijn ongewijzigd.",
+    "course_update_academic_year": "Academiejaar",
+    "course_discontinued": "Stopgezet",
+    "course_discontinued_text": "Wordt niet meer aangeboden in academiejaar {{year}}",
+    "course_update_apply": "Tros bijwerken",
+    "course_update_keep": "Behoud huidige",
+    "err_course_update": "Bijwerken mislukt",
+    "err_course_update_text": "De vakgegevens konden niet worden bijgewerkt, probeer het opnieuw"
 }

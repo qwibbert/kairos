@@ -5,6 +5,7 @@ import { getContext } from 'svelte';
 import type { SessionDocument } from '../db/sessions/define.svelte';
 import type { SettingsDocument } from '../db/settings/define';
 import type { VinesDocument } from '../db/vines/define';
+import type { CourseLatest } from './pocketbase/courses';
 import type { UsersRecord } from './pocketbase/types';
 
 export const APP_STATE = 'app_state';
@@ -28,6 +29,11 @@ export interface AppState {
 	active_vine: VineTreeNode | null;
 	selected_vine: VineTreeNode | null;
 	special_period: 'HALLOWEEN' | 'CHRISTMAS' | null;
+	/**
+	 * Most recent catalogue record per course code, used to flag course vines that
+	 * are outdated or no longer offered.
+	 */
+	course_latest: { [course_code: string]: CourseLatest };
 }
 
 export function get_app_state() {

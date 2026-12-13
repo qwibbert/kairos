@@ -17,11 +17,12 @@
 	import VinesIcon from '$lib/components/ui/vines-icon.svelte';
 	import type { AppState } from '$lib/context';
 	import { client } from '$lib/pocketbase';
+	import { fetch_latest_courses } from '$lib/pocketbase/courses';
 	import type { UsersRecord } from '$lib/pocketbase/types';
 	import '$lib/style.css';
 
 	import { db } from '../db/db';
-	import { type VinesDocument } from '../db/vines/define';
+	import { VineType, type VinesDocument } from '../db/vines/define';
 	import { Settings } from '../settings/settings.svelte';
 	import '../tour/index';
 
@@ -37,9 +38,42 @@
 		active_vine: null,
 		selected_vine: null,
 		special_period: Settings.is_festive_period(),
+		course_latest: {},
 	});
 
 	setContext('app_state', app_state);
+
+	let course_latest_timer: ReturnType<typeof setTimeout> | null = null;
+
+	/**
+	 * Fetches the newest catalogue record of every course the user imported, so
+	 * course vines that are based on an older record can be flagged as outdated.
+	 */
+	async function refresh_course_latest() {
+		const course_vines = await db.vines.find({ selector: { type: VineType.Course } }).exec();
+		const codes = [...new Set(course_vines.map((vine) => vine.get('course_code')))].filter(
+			(code): code is string => !!code,
+		);
+
+		if (codes.length === 0) {
+			app_state.course_latest = {};
+			return;
+		}
+
+		const latest = await fetch_latest_courses(codes).catch(() => null);
+
+		if (latest) {
+			app_state.course_latest = latest;
+		}
+	}
+
+	function schedule_course_latest_refresh() {
+		if (course_latest_timer) {
+			clearTimeout(course_latest_timer);
+		}
+
+		course_latest_timer = setTimeout(refresh_course_latest, 500);
+	}
 
 	client?.authStore.onChange((token, model) => {
 		if (!client?.authStore.isValid) {
@@ -62,6 +96,8 @@
 		app_state.vine_tree = vine_tree;
 	}
 
+	schedule_course_latest_refresh();
+
 	db.vines.$.subscribe(async () => {
 		const vine_tree = await VineTree.buildTree();
 
@@ -75,6 +111,8 @@
 
 			app_state.vine_tree = vine_tree;
 		}
+
+		schedule_course_latest_refresh();
 	});
 
 	let dock_active: 'HOME' | 'VINES' | 'STATISTICS' | 'SETTINGS' = $state(

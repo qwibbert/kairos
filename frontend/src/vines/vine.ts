@@ -2,6 +2,7 @@ import { db } from '$db/db';
 import type { SessionDocument } from '$db/sessions/define.svelte';
 import type { VinesDocType, VinesDocument } from '$db/vines/define';
 
+import type { CourseMetadata } from '$lib/pocketbase/courses';
 import { push_toast } from '$lib/toasts';
 
 import { VineError, VineErrorFactory } from './errors';
@@ -130,6 +131,27 @@ export class Vine {
 		} catch (e) {
 			return VineErrorFactory.other(e);
 		}
+	}
+
+	/**
+	 * Applies the metadata of a more recent catalogue record to this vine.
+	 *
+	 * The vine title is only replaced when the user did not rename the vine, so a
+	 * custom title survives an update.
+	 * @param latest Newest catalogue record of the course this vine is based on.
+	 * @returns `void` or a `VineError` if a database error occured.
+	 */
+	async apply_course_update(latest: CourseMetadata): Promise<void | VineError> {
+		const title_is_custom = this.getDocProp('title') !== this.getDocProp('course_title');
+
+		return await this.update({
+			course_id: latest.id,
+			course_code: latest.course_code,
+			course_title: latest.title,
+			course_instructor: latest.instructor,
+			course_weight: latest.weight,
+			...(title_is_custom ? {} : { title: latest.title }),
+		});
 	}
 
 	/**

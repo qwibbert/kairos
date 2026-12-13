@@ -33,6 +33,10 @@ routerAdd("GET", "/api/courses/search", (e) => {
     require(`${__hooks}/courses/search.js`).default(e);
 })
 
+routerAdd("GET", "/api/courses/latest", (e) => {
+    require(`${__hooks}/courses/latest.js`).default(e);
+})
+
 onRecordAfterCreateSuccess((e) => {
     // e.app
     // e.record

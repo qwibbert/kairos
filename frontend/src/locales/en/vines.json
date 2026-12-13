@@ -31,5 +31,19 @@
     "err_vine_in_vine": "Cannot place a vine inside itself",
     "err_course_in_course": "Cannot place a course inside of another course",
     "err_course_import": "Import failed",
-    "err_course_import_text": "The course could not be added to your vines, please try again"
+    "err_course_import_text": "The course could not be added to your vines, please try again",
+    "course_update_available": "Update available",
+    "course_update_header": "Course update available",
+    "course_update_text": "The details of {{code}} changed since you imported this course.",
+    "course_field_title": "Title",
+    "course_field_instructor": "Instructor",
+    "course_field_weight": "Weight",
+    "course_update_year_only": "Only the academic year changed, the rest of the details are unchanged.",
+    "course_update_academic_year": "Academic year",
+    "course_discontinued": "Discontinued",
+    "course_discontinued_text": "Not offered anymore in the {{year}} academic year",
+    "course_update_apply": "Update vine",
+    "course_update_keep": "Keep current",
+    "err_course_update": "Update failed",
+    "err_course_update_text": "The course details could not be updated, please try again"
 }

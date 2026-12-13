@@ -23,6 +23,10 @@ type YearRow = {
  * same course multiple times. This endpoint returns only the most recent
  * academic year in which a course matched the search, together with the list of
  * years in which the course exists.
+ *
+ * Every result also carries `latest_academic_year`, the newest year in the
+ * catalogue of its institution, so a result older than that is a course the
+ * institution no longer offers.
  */
 export default function (e: core.RequestEvent) {
     const query = e.requestInfo().query;
@@ -74,6 +78,7 @@ export default function (e: core.RequestEvent) {
             instructor: "",
             weight: 0,
             academic_year: 0,
+            latest_academic_year: 0,
         })
     );
 
@@ -83,7 +88,8 @@ export default function (e: core.RequestEvent) {
             .newQuery(
                 `SELECT c.id AS id, c.title AS title, c.course_code AS course_code,
                         c.instructor AS instructor, COALESCE(c.weight, 0) AS weight,
-                        COALESCE(c.academic_year, 0) AS academic_year
+                        COALESCE(c.academic_year, 0) AS academic_year,
+                        COALESCE(catalogue.academic_year, c.academic_year, 0) AS latest_academic_year
                 FROM courses c
                 INNER JOIN (
                     SELECT institution, course_code, MAX(academic_year) AS academic_year
@@ -94,6 +100,11 @@ export default function (e: core.RequestEvent) {
                     ON c.institution = latest.institution
                     AND c.course_code = latest.course_code
                     AND c.academic_year = latest.academic_year
+                LEFT JOIN (
+                    SELECT institution, MAX(academic_year) AS academic_year
+                    FROM courses
+                    GROUP BY institution
+                ) AS catalogue ON c.institution = catalogue.institution
                 ORDER BY c.title COLLATE NOCASE, c.course_code
                 LIMIT {:limit} OFFSET {:offset}`
             )
@@ -152,6 +163,7 @@ export default function (e: core.RequestEvent) {
         instructor: string;
         weight: number;
         academic_year: number;
+        latest_academic_year: number;
         years: number[];
     }[] = [];
 
@@ -168,6 +180,7 @@ export default function (e: core.RequestEvent) {
             instructor: row.instructor,
             weight: row.weight,
             academic_year: row.academic_year,
+            latest_academic_year: row.latest_academic_year,
             years: years_by_code[row.course_code] ?? [row.academic_year],
         });
     }

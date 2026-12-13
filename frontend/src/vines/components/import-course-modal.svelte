@@ -5,16 +5,25 @@
 	import BookText from 'lucide-svelte/icons/book-text';
 	import Check from 'lucide-svelte/icons/check';
 	import Import from 'lucide-svelte/icons/import';
+	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
+	import { modals } from 'svelte-modals';
 
 	import { get_app_state } from '$lib/context';
 	import CourseSearch from '$lib/pocketbase/course-search.svelte';
-	import type { CourseSearchItem, CourseSearchResult } from '$lib/pocketbase/courses';
+	import {
+		type CourseLatest,
+		type CourseSearchItem,
+		type CourseSearchResult,
+		course_discontinued,
+		course_update_available,
+	} from '$lib/pocketbase/courses';
 	import InstitutionSelector from '$lib/pocketbase/institution-selector.svelte';
 	import { push_toast } from '$lib/toasts';
 
 	import { VineError } from '../errors';
 	import { Vine } from '../vine';
 	import type { VineTreeNode } from '../vine-tree.svelte';
+	import CourseUpdateModal from './course-update-modal.svelte';
 
 	const app_state = get_app_state();
 
@@ -47,6 +56,36 @@
 	let item_count: number = $state(0);
 
 	let selected_institution: string | undefined = $state(undefined);
+
+	function imported_course_vine(course: CourseSearchItem): VineTreeNode | null {
+		return app_state.vine_tree.findVineWithPropValue('course_code', course.course_code);
+	}
+
+	/** Newest catalogue record of the course, as tracked by the app state. */
+	function course_latest(course: CourseSearchItem): CourseLatest | undefined {
+		return app_state.course_latest[course.course_code];
+	}
+
+	function course_has_update(course: CourseSearchItem): boolean {
+		const vine = imported_course_vine(course);
+
+		return !!vine && course_update_available(vine.getDocProp('course_id'), course_latest(course));
+	}
+
+	function course_is_discontinued(course: CourseSearchItem): boolean {
+		return course_discontinued(course);
+	}
+
+	async function review_course_update(course: CourseSearchItem) {
+		const vine = imported_course_vine(course);
+		const latest = course_latest(course);
+
+		if (!vine || !latest) {
+			return;
+		}
+
+		await modals.open(CourseUpdateModal as any, { vine, latest });
+	}
 
 	function push_import_error() {
 		push_toast('error', {
@@ -146,16 +185,36 @@
 								<div>
 									<div>{course.title}</div>
 									<div
-										class="text-xs uppercase font-semibold opacity-60 flex flex-wrap justify-center gap-x-2"
+										class="text-xs uppercase font-semibold flex flex-wrap items-center justify-center gap-x-2"
 									>
-										<span>{course.course_code}</span>
-										<span>{course.instructor}</span>
+										<span class="opacity-60">{course.course_code}</span>
+										<span class="opacity-60">{course.instructor}</span>
+										{#if course_is_discontinued(course)}
+											<span
+												class="badge badge-soft text-xs"
+												title={i18next.t('vines:course_discontinued_text', {
+													year: course.latest_academic_year,
+												})}
+											>
+												{i18next.t('vines:course_discontinued')}
+											</span>
+										{/if}
 									</div>
 								</div>
-								{#if app_state.vine_tree.findVineWithPropValue('course_code', course.course_code)}
-									<button class="btn btn-square btn-success">
-										<Check class="size-[1.2em]" />
-									</button>
+								{#if imported_course_vine(course)}
+									{#if course_has_update(course)}
+										<button
+											class="btn btn-square btn-warning btn-ghost"
+											title={i18next.t('vines:course_update_available')}
+											onclick={() => review_course_update(course)}
+										>
+											<RefreshCw class="size-[1.2em]" />
+										</button>
+									{:else}
+										<button class="btn btn-square btn-success">
+											<Check class="size-[1.2em]" />
+										</button>
+									{/if}
 								{:else}
 									<button
 										class="btn btn-square btn-ghost"
