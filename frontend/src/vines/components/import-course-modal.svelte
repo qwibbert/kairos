@@ -48,11 +48,19 @@
 
 	let selected_institution: string | undefined = $state(undefined);
 
+	function push_import_error() {
+		push_toast('error', {
+			type: 'headed',
+			header: i18next.t('vines:err_course_import'),
+			text: i18next.t('vines:err_course_import_text'),
+		});
+	}
+
 	async function import_course(course: CourseSearchItem) {
 		const parents = parent ? await parent.getParents() : [];
 
 		if (parents instanceof VineError) {
-			// TODO: error handling
+			push_import_error();
 			return;
 		}
 
@@ -66,7 +74,6 @@
 				text: i18next.t('vines:err_course_in_course'),
 			});
 		} else {
-			console.log(parent?.getDocProp('id') ?? 'no parent');
 			const vine = await Vine.createVine({
 				type: VineType.Course,
 				title: course.title,
@@ -81,8 +88,9 @@
 			});
 
 			if (vine instanceof VineError) {
-				// TODO: error handling
-				console.log('error!');
+				// Keep the modal open, the user can retry from here.
+				push_import_error();
+				return;
 			}
 		}
 

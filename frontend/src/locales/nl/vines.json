@@ -29,5 +29,7 @@
     "vine_change_active_session": "Bij het wijzigen van de tros zal de huidige sessie worden overgeslaan, weet je zeker dat je verder wilt?",
     "err_invalid_move": "Ongeldige Verplaatsing",
     "err_vine_in_vine": "Kan geen tros binnenin zichzelf plaatsen",
-    "err_course_in_course": "Kan geen vak in een ander vak plaatsen"
+    "err_course_in_course": "Kan geen vak in een ander vak plaatsen",
+    "err_course_import": "Vak toevoegen mislukt",
+    "err_course_import_text": "Het vak kon niet aan je trossen worden toegevoegd, probeer het opnieuw"
 }

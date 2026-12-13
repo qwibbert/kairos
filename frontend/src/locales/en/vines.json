@@ -29,5 +29,7 @@
     "err_invalid_move": "Invalid Move Operation",
     "vine_change_active_session": "Changing the vine will skip the current session, are you sure you want to continue?",
     "err_vine_in_vine": "Cannot place a vine inside itself",
-    "err_course_in_course": "Cannot place a course inside of another course"
+    "err_course_in_course": "Cannot place a course inside of another course",
+    "err_course_import": "Import failed",
+    "err_course_import_text": "The course could not be added to your vines, please try again"
 }
