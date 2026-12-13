@@ -29,6 +29,10 @@ routerAdd("GET", "/api/sessions/pull", (e) => {
     require(`${__hooks}/sessions/pull.js`).default(e);
 }, $apis.requireAuth())
 
+routerAdd("GET", "/api/courses/search", (e) => {
+    require(`${__hooks}/courses/search.js`).default(e);
+})
+
 onRecordAfterCreateSuccess((e) => {
     // e.app
     // e.record

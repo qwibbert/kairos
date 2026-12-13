@@ -914,7 +914,7 @@
     ],
     "indexes": [
       "CREATE INDEX `idx_courses_title` ON `courses` (title)",
-      "CREATE UNIQUE INDEX `idx_courses_course_code` ON `courses` (course_code)"
+      "CREATE UNIQUE INDEX `idx_courses_course_code` ON `courses` (`institution`, `course_code`, `academic_year`)"
     ],
     "system": false
   },

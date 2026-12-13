@@ -5,12 +5,11 @@
 	import BookText from 'lucide-svelte/icons/book-text';
 	import Check from 'lucide-svelte/icons/check';
 	import Import from 'lucide-svelte/icons/import';
-	import type { ListResult } from 'pocketbase';
 
 	import { get_app_state } from '$lib/context';
 	import CourseSearch from '$lib/pocketbase/course-search.svelte';
+	import type { CourseSearchItem, CourseSearchResult } from '$lib/pocketbase/courses';
 	import InstitutionSelector from '$lib/pocketbase/institution-selector.svelte';
-	import type { CoursesResponse } from '$lib/pocketbase/types';
 	import { push_toast } from '$lib/toasts';
 
 	import { VineError } from '../errors';
@@ -41,7 +40,7 @@
 		}
 	});
 
-	let courses_result: ListResult<CoursesResponse> | 'ERROR' | undefined = $state(undefined);
+	let courses_result: CourseSearchResult | 'ERROR' | undefined = $state(undefined);
 	let loading_results = $state(false);
 	let page: number = $state(1);
 	let page_count: number = $state(1);
@@ -49,7 +48,7 @@
 
 	let selected_institution: string | undefined = $state(undefined);
 
-	async function import_course(course: CoursesResponse) {
+	async function import_course(course: CourseSearchItem) {
 		const parents = parent ? await parent.getParents() : [];
 
 		if (parents instanceof VineError) {
@@ -143,12 +142,12 @@
 									>
 										<span>{course.course_code}</span>
 										<span>{course.instructor}</span>
-										{#if course.academic_year}
-											<span>{course.academic_year}</span>
+										{#if course.years.length > 0}
+											<span>{course.years.join(', ')}</span>
 										{/if}
 									</div>
 								</div>
-								{#if app_state.vine_tree.findVineWithPropValue('course_id', course.id)}
+								{#if app_state.vine_tree.findVineWithPropValue('course_code', course.course_code)}
 									<button class="btn btn-square btn-success">
 										<Check class="size-[1.2em]" />
 									</button>

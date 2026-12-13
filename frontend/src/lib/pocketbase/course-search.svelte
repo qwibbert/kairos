@@ -1,12 +1,10 @@
 <script lang="ts">
 	import i18next from 'i18next';
-	import type { ListResult } from 'pocketbase';
 
-	import { client } from './';
-	import type { CoursesResponse } from './types';
+	import { type CourseSearchResult, search_courses } from './courses';
 
 	interface Props {
-		courses_result: ListResult<CoursesResponse> | 'ERROR' | undefined;
+		courses_result: CourseSearchResult | 'ERROR' | undefined;
 		loading_results: boolean;
 		institution: string | undefined;
 		page?: number;
@@ -34,15 +32,12 @@
 	async function run_search() {
 		loading_results = true;
 
-		courses_result = await client
-			.collection('courses')
-			.getList(page, 5, {
-				filter: client.filter(
-					'(title ~ {:search} || course_code ~ {:search} || instructor ~ {:search}) && institution = {:institution}',
-					{ search: search_string, institution },
-				),
-			})
-			.catch(() => 'ERROR');
+		courses_result = await search_courses({
+			q: search_string,
+			institution,
+			page,
+			per_page: 5,
+		}).catch(() => 'ERROR');
 
 		if (courses_result != 'ERROR') {
 			page_count = courses_result.totalPages;
