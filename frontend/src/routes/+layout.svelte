@@ -15,11 +15,13 @@
 	import Alert from '$lib/components/alert.svelte';
 	import ChangelogModal from '$lib/components/changelog-modal.svelte';
 	import VinesIcon from '$lib/components/ui/vines-icon.svelte';
+	import UpdatePrompt from '$lib/components/update-prompt.svelte';
 	import type { AppState } from '$lib/context';
 	import { client } from '$lib/pocketbase';
 	import { fetch_latest_courses } from '$lib/pocketbase/courses';
 	import type { UsersRecord } from '$lib/pocketbase/types';
 	import '$lib/style.css';
+	import { init_updates } from '$lib/updates.svelte';
 
 	import { db } from '../db/db';
 	import { VineType, type VinesDocument } from '../db/vines/define';
@@ -98,6 +100,8 @@
 
 	schedule_course_latest_refresh();
 
+	init_updates();
+
 	db.vines.$.subscribe(async () => {
 		const vine_tree = await VineTree.buildTree();
 
@@ -156,6 +160,7 @@
 	{/snippet}
 </Modals>
 <SvelteToast />
+<UpdatePrompt />
 
 <div class="h-[80dvh] md:h-[90dvh] my-[5dvh] overflow-auto">
 	{@render children()}

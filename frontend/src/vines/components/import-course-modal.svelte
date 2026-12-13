@@ -4,11 +4,13 @@
 	import i18next from 'i18next';
 	import BookText from 'lucide-svelte/icons/book-text';
 	import Check from 'lucide-svelte/icons/check';
+	import CloudOff from 'lucide-svelte/icons/cloud-off';
 	import Import from 'lucide-svelte/icons/import';
 	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import { modals } from 'svelte-modals';
 
 	import { get_app_state } from '$lib/context';
+	import { network_state, offline } from '$lib/network.svelte';
 	import CourseSearch from '$lib/pocketbase/course-search.svelte';
 	import {
 		type CourseLatest,
@@ -146,14 +148,26 @@
 		close();
 	}}
 >
-	<div class="modal-box h-[70dvh]">
+	<div class="modal-box h-[70dvh] flex flex-col">
 		<div class="flex flex-row justify-between items-center w-full">
 			<h3 class="text-lg font-bold self-baseline">{i18next.t('vines:import_course')}</h3>
 			<form method="dialog">
 				<button class="btn btn-sm btn-circle btn-ghost">✕</button>
 			</form>
 		</div>
-		<div class="flex flex-col items-center gap-2 w-full h-[90%]">
+		{#if offline()}
+			<div class="alert alert-warning mt-3 text-sm">
+				<CloudOff class="size-[1.2em]" />
+				<span
+					>{i18next.t(
+						network_state.online
+							? 'vines:course_search_unreachable'
+							: 'vines:course_search_offline',
+					)}</span
+				>
+			</div>
+		{/if}
+		<div class="flex flex-col items-center gap-2 w-full flex-1 min-h-0">
 			<div class="flex flex-row gap-2">
 				<fieldset class="fieldset">
 					<legend class="fieldset-legend">{i18next.t('vines:institution')}</legend>
@@ -248,8 +262,15 @@
 					{i18next.t('vines:error_course_fetch')}
 				{:else}
 					<div class="flex flex-col gap-2 my-auto items-center">
-						<BookText class="size-[5em] stroke-base-content" />
-						<span class="text-xl text-base-content">{i18next.t('common:type_for_results')}</span>
+						{#if offline()}
+							<CloudOff class="size-[5em] stroke-base-content" />
+							<span class="text-xl text-base-content"
+								>{i18next.t('vines:course_search_offline_title')}</span
+							>
+						{:else}
+							<BookText class="size-[5em] stroke-base-content" />
+							<span class="text-xl text-base-content">{i18next.t('common:type_for_results')}</span>
+						{/if}
 					</div>
 				{/if}
 			</div>

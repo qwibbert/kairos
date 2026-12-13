@@ -1,6 +1,6 @@
 {
 	"account": "Account",
-    "login_register": "Login / Register",
+	"login_register": "Login / Register",
 	"login": "Login",
 	"register": "Register",
 	"e_mail": "Email adress",
@@ -21,5 +21,8 @@
 	"name_placeholder": "Dough",
 	"err_failed_create": "Failed to create account, please try again later.",
 	"err_failed_login_header": "Login failed",
-	"err_failed": "Check your internet connection"
+	"err_failed": "Check your internet connection",
+	"offline_notice": "You're offline. Log in again once you have a connection.",
+	"server_unreachable_notice": "Can't reach the Kairos server. Try again later.",
+	"err_unreachable": "The Kairos server could not be reached. Try again later."
 }

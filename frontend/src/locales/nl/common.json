@@ -1,5 +1,5 @@
 {
-    "date": "Datum",
+	"date": "Datum",
 	"page": "Pagina",
 	"add": "Voeg toe",
 	"search": "Zoek",
@@ -14,5 +14,12 @@
 	"dismiss": "Negeer",
 	"revert": "Herstel",
 	"privacy": "Privacy",
-	"err_server_header": "Server Fout"
+	"err_server_header": "Server Fout",
+	"reload": "Herlaad",
+	"offline": "Offline",
+	"update_available": "Update beschikbaar",
+	"update_available_text": "Er is een nieuwere versie van Kairos beschikbaar.",
+	"update_outdated_text": "Deze pagina is verouderd en kan je voortgang niet meer opslaan.",
+	"update_versions": "Deze pagina draait {{page}}, de server draait {{server}}.",
+	"update_reload_failed": "Herladen hielp niet: deze pagina en de server komen uit verschillende versies."
 }

@@ -2,6 +2,7 @@ import { RxReplicationState, replicateRxCollection } from 'rxdb/plugins/replicat
 import { Subject } from 'rxjs';
 
 import { client } from '$lib/pocketbase/';
+import { subscribe_realtime } from '$lib/pocketbase/realtime';
 
 import { db } from '../db';
 import type { SettingsDocType } from './define';
@@ -9,8 +10,8 @@ import type { SettingsDocType } from './define';
 export let settings_sync_state: RxReplicationState<SettingsDocType, unknown> = null;
 const settings_stream$ = new Subject();
 
-async function setup_settings_subscription() {
-	await client.realtime.subscribe(
+function setup_settings_subscription() {
+	subscribe_realtime(
 		client.authStore.record?.id + '_settings',
 		({ event: e }) => {
 			settings_stream$.next({
@@ -18,12 +19,11 @@ async function setup_settings_subscription() {
 				checkpoint: e.checkpoint,
 			});
 		},
-		{ headers: { Version: __KAIROS_VERSION__ } },
+		{
+			headers: { Version: __KAIROS_VERSION__ },
+			on_resync: () => settings_stream$.next('RESYNC'),
+		},
 	);
-
-	client.realtime.onDisconnect = () => {
-		settings_stream$.next('RESYNC');
-	};
 }
 
 export async function setup_settings_sync() {
@@ -69,13 +69,13 @@ export async function setup_settings_sync() {
 	});
 
 	if (client.authStore.isValid && client.authStore.record?.id) {
-		await setup_settings_subscription();
+		setup_settings_subscription();
 		await settings_sync_state?.start();
 	}
 
 	client.authStore.onChange(async (token) => {
 		if (token) {
-			await setup_settings_subscription();
+			setup_settings_subscription();
 			await settings_sync_state?.start();
 		} else {
 			await settings_sync_state?.cancel();

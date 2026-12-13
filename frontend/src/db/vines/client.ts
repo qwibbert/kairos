@@ -6,6 +6,7 @@ import { modals } from 'svelte-modals';
 
 import Alert from '$lib/components/alert.svelte';
 import { client } from '$lib/pocketbase/';
+import { subscribe_realtime } from '$lib/pocketbase/realtime';
 import { push_toast } from '$lib/toasts';
 
 import { db } from '../db';
@@ -14,8 +15,8 @@ import { VineType, type VinesDocType } from './define';
 export let vines_sync_state: RxReplicationState<VinesDocType, unknown> = null;
 const vines_stream$ = new Subject();
 
-async function setup_vines_subscription() {
-	await client.realtime.subscribe(
+function setup_vines_subscription() {
+	subscribe_realtime(
 		client.authStore.record?.id + '_vines',
 		({ event: e }) => {
 			vines_stream$.next({
@@ -23,12 +24,11 @@ async function setup_vines_subscription() {
 				checkpoint: e.checkpoint,
 			});
 		},
-		{ headers: { Version: __KAIROS_VERSION__ } },
+		{
+			headers: { Version: __KAIROS_VERSION__ },
+			on_resync: () => vines_stream$.next('RESYNC'),
+		},
 	);
-
-	client.realtime.onDisconnect = () => {
-		vines_stream$.next('RESYNC');
-	};
 }
 
 export async function setup_vines_sync() {
@@ -211,13 +211,13 @@ export async function setup_vines_sync() {
 	vines_sync_state.error$.subscribe((err) => console.log(err));
 
 	if (client.authStore.isValid && client.authStore.record?.id) {
-		await setup_vines_subscription();
+		setup_vines_subscription();
 		await vines_sync_state?.start();
 	}
 
 	client.authStore.onChange(async (token) => {
 		if (token) {
-			await setup_vines_subscription();
+			setup_vines_subscription();
 			await vines_sync_state?.start();
 		} else {
 			await vines_sync_state?.cancel();

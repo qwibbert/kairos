@@ -14,5 +14,12 @@
 	"dismiss": "Dismiss",
 	"revert": "Revert",
 	"privacy": "Privacy",
-	"err_server_header": "Server Error"
+	"err_server_header": "Server Error",
+	"reload": "Reload",
+	"offline": "Offline",
+	"update_available": "Update available",
+	"update_available_text": "A newer version of Kairos is ready.",
+	"update_outdated_text": "This page is out of date and can no longer save your progress.",
+	"update_versions": "This page runs {{page}}, the server runs {{server}}.",
+	"update_reload_failed": "Reloading did not help: this page and the server are built from different versions."
 }

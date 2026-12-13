@@ -17,6 +17,16 @@ const config = {
 			$db: 'src/db',
 			src: path.resolve('./src'),
 		},
+		version: {
+			// Poll `_app/version.json` so a deployed update surfaces without a reload.
+			// The app also forces a check when the tab regains focus or the network returns.
+			pollInterval: 300_000,
+		},
+		serviceWorker: {
+			// Registration happens in `src/lib/updates.svelte.ts`, which skips dev builds.
+			// SvelteKit would otherwise register it everywhere, including on the dev server.
+			register: false,
+		},
 		files: {
 			hooks: {
 				client: 'src/hooks/hooks.client',

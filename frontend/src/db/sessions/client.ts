@@ -4,6 +4,7 @@ import { VineError } from 'src/vines/errors';
 import { Vine } from 'src/vines/vine';
 
 import { client } from '../../lib/pocketbase/';
+import { subscribe_realtime } from '../../lib/pocketbase/realtime';
 import { db } from '../db';
 import { VineType } from '../vines/define';
 import type { SessionDocType } from './define.svelte';
@@ -11,21 +12,20 @@ import type { SessionDocType } from './define.svelte';
 export let sessions_sync_state: RxReplicationState<SessionDocType, unknown> | null = null;
 const sessions_stream$ = new Subject();
 
-async function setup_sessions_subscription() {
-	await client?.realtime.subscribe(
-		client.authStore.record?.id + '_sessions',
+function setup_sessions_subscription() {
+	subscribe_realtime(
+		client?.authStore.record?.id + '_sessions',
 		({ event: e }) => {
 			sessions_stream$.next({
 				documents: e.documents,
 				checkpoint: e.checkpoint,
 			});
 		},
-		{ headers: { Version: __KAIROS_VERSION__ } },
+		{
+			headers: { Version: __KAIROS_VERSION__ },
+			on_resync: () => sessions_stream$.next('RESYNC'),
+		},
 	);
-
-	client.realtime.onDisconnect = () => {
-		sessions_stream$.next('RESYNC');
-	};
 }
 
 export async function setup_sessions_sync() {
@@ -195,13 +195,13 @@ export async function setup_sessions_sync() {
 	sessions_sync_state.error$.subscribe((err) => console.error(err));
 
 	if (client?.authStore.isValid && client.authStore.record?.id) {
-		await setup_sessions_subscription();
+		setup_sessions_subscription();
 		await sessions_sync_state?.start();
 	}
 
 	client?.authStore.onChange(async (token) => {
 		if (token) {
-			await setup_sessions_subscription();
+			setup_sessions_subscription();
 			await sessions_sync_state?.start();
 		} else {
 			await sessions_sync_state?.pause();

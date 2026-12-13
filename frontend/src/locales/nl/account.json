@@ -1,6 +1,6 @@
 {
 	"account": "Account",
-    "login_register": "Log In / Registreer",
+	"login_register": "Log In / Registreer",
 	"login": "Log In",
 	"register": "Registreer",
 	"e_mail": "Email-adres",
@@ -21,5 +21,8 @@
 	"name_placeholder": "Dough",
 	"err_failed_create": "Probleem bij het aanmaken van een account, probeer later opnieuw",
 	"err_failed_login_header": "Inloggen mislukt",
-	"err_failed": "Controleer je internetverbinding"
+	"err_failed": "Controleer je internetverbinding",
+	"offline_notice": "Je bent offline. Log opnieuw in zodra je weer verbinding hebt.",
+	"server_unreachable_notice": "De Kairos-server is onbereikbaar. Probeer later opnieuw.",
+	"err_unreachable": "De Kairos-server is niet bereikbaar. Probeer later opnieuw."
 }

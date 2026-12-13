@@ -2,30 +2,137 @@ import { browser } from '$app/environment';
 import { resolve } from '$app/paths';
 import type { ListResult, RecordListOptions, RecordModel, UnsubscribeFunc } from 'pocketbase';
 import PocketBase, { type AuthProviderInfo, RecordService } from 'pocketbase';
+import { modals } from 'svelte-modals';
 import { type Readable, type Subscriber, readable } from 'svelte/store';
 
+import { network_state } from '$lib/network.svelte';
 import { push_toast } from '$lib/toasts.js';
-import { modals } from 'svelte-modals';
+import { mark_update_required } from '$lib/updates.svelte';
+
 import LoginRegister from './login-register.svelte';
 import type { TypedPocketBase } from './types.js';
 
 export let client: TypedPocketBase | null = null;
 
 try {
-	client = new PocketBase(resolve('/'))
+	client = new PocketBase(resolve('/'));
 } catch (e) {
-	push_toast('error', { header: 'Server error', text: `Failed to connect to the backend server: ${e}`, type: 'headed' });
+	push_toast('error', {
+		header: 'Server error',
+		text: `Failed to connect to the backend server: ${e}`,
+		type: 'headed',
+	});
 }
 
 if (client) {
 	try {
 		await client?.collection('users').authRefresh();
 	} catch (e) {
-		if (e.status == 500) {
-			push_toast('error', { header: 'Server error', text: `Failed to connect to the backend server: please try again later`, type: 'headed' });
+		if (is_network_error(e)) {
+			// Offline: the persisted session stays valid and is revalidated once the
+			// network returns, however many times the connection flaps.
+			if (browser) window.addEventListener('online', revalidate_session);
+		} else if (e.status == 500) {
+			push_toast('error', {
+				header: 'Server error',
+				text: `Failed to connect to the backend server: please try again later`,
+				type: 'headed',
+			});
 		} else if (client.authStore.token) {
 			// Token is expired, make the user log in again
-			push_toast('warning', { type: 'headed', header: 'Session Expired', text: 'Your session has expired, please log in again.' });
+			push_toast('warning', {
+				type: 'headed',
+				header: 'Session Expired',
+				text: 'Your session has expired, please log in again.',
+			});
+			client.authStore.clear();
+			modals.open(LoginRegister);
+		}
+	}
+
+	client.afterSend = (response, data) => {
+		// The backend rejects requests from a bundle it no longer serves (426). Surface it
+		// instead of retrying the sync forever, and say which side is behind.
+		if (response.status == 426) {
+			const versions = data?.context?.additional_data;
+
+			mark_update_required('server', {
+				page: versions?.request_version ?? __KAIROS_VERSION__,
+				server: versions?.server_version ?? null,
+			});
+		}
+
+		return data;
+	};
+}
+
+function is_network_error(e: any): boolean {
+	return e?.status == 0 || e?.isAbort === true;
+}
+
+const PROBE_RETRY_MS = 15_000;
+
+let probe_timer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Asks the backend whether it is up. The browser reports `online` for connectivity, not
+ * for a stopped Kairos server, and the difference decides whether logging in or searching
+ * the course catalogue can work at all. While the backend stays away this keeps polling,
+ * so the app recovers on its own instead of waiting for a reload.
+ */
+export async function probe_server(): Promise<void> {
+	if (!browser || !client) return;
+
+	if (probe_timer) {
+		clearTimeout(probe_timer);
+		probe_timer = null;
+	}
+
+	try {
+		await client.health.check();
+		network_state.server_reachable = true;
+	} catch (e) {
+		// A server that answers with an error is still reachable.
+		network_state.server_reachable = !is_network_error(e);
+	}
+
+	if (!network_state.server_reachable && document.visibilityState !== 'hidden') {
+		probe_timer = setTimeout(() => void probe_server(), PROBE_RETRY_MS);
+		// Keeps timers from holding a non-browser process open (tests, SSR tooling).
+		(probe_timer as { unref?: () => void }).unref?.();
+	}
+}
+
+if (browser && client) {
+	void probe_server();
+
+	window.addEventListener('online', () => void probe_server());
+	window.addEventListener('focus', () => void probe_server());
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') void probe_server();
+	});
+}
+
+/**
+ * Retries the session refresh that failed while offline, and stops listening once it
+ * succeeds so a stable connection does not keep hitting the endpoint.
+ */
+async function revalidate_session() {
+	try {
+		await client?.collection('users').authRefresh();
+		window.removeEventListener('online', revalidate_session);
+	} catch (e) {
+		if (is_network_error(e)) return;
+
+		// The session expired while offline: ask for credentials once we are reachable.
+		window.removeEventListener('online', revalidate_session);
+
+		if (client?.authStore.token) {
+			push_toast('warning', {
+				type: 'headed',
+				header: 'Session Expired',
+				text: 'Your session has expired, please log in again.',
+			});
 			client.authStore.clear();
 			modals.open(LoginRegister);
 		}
@@ -37,24 +144,43 @@ export async function login(
 	password: string,
 	register = false,
 	rest: { [key: string]: unknown } = {},
-): Promise<'SUCCESS' | 'INVALID_CREDENTIALS' | 'OTHER_ERROR' | 'EMAIL_IN_USE' | 'OTHER_ERROR'> {
+): Promise<
+	'SUCCESS' | 'INVALID_CREDENTIALS' | 'OTHER_ERROR' | 'EMAIL_IN_USE' | 'SERVER_UNREACHABLE'
+> {
 	if (register) {
 		const user = { ...rest, email, password, passwordConfirm: password };
 
 		try {
 			await client?.collection('users').create({ ...user });
 		} catch (e: any) {
-			if (e.response?.data?.email?.code == "validation_not_unique") {
+			if (is_network_error(e)) {
+				network_state.server_reachable = false;
+
+				return 'SERVER_UNREACHABLE';
+			}
+
+			if (e.response?.data?.email?.code == 'validation_not_unique') {
 				return 'EMAIL_IN_USE';
 			} else return 'OTHER_ERROR';
 		}
 
-		push_toast('success', { type: 'headed', header: "Account created!", text: `Welcome to Kairos, ${rest.surname}!` });
+		push_toast('success', {
+			type: 'headed',
+			header: 'Account created!',
+			text: `Welcome to Kairos, ${rest.surname}!`,
+		});
 	}
 
 	try {
 		await client?.collection('users').authWithPassword(email, password);
-	} catch (e) {
+		network_state.server_reachable = true;
+	} catch (e: any) {
+		if (is_network_error(e)) {
+			network_state.server_reachable = false;
+
+			return 'SERVER_UNREACHABLE';
+		}
+
 		if (e.status == 400) {
 			return 'INVALID_CREDENTIALS';
 		} else {
@@ -63,7 +189,7 @@ export async function login(
 	}
 
 	if (!register) {
-		push_toast('success', { type: 'headed', header: "Logged In", text: "Welcome back!" });
+		push_toast('success', { type: 'headed', header: 'Logged In', text: 'Welcome back!' });
 	}
 
 	return 'SUCCESS';

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import i18next from 'i18next';
 
+	import { offline } from '$lib/network.svelte';
+
 	import { type CourseSearchResult, search_courses } from './courses';
 
 	interface Props {
@@ -30,6 +32,12 @@
 	});
 
 	async function run_search() {
+		// Searching the catalogue needs the backend; the effect re-runs once it is back.
+		if (offline()) {
+			loading_results = false;
+			return;
+		}
+
 		loading_results = true;
 
 		courses_result = await search_courses({
@@ -51,7 +59,7 @@
 <input
 	type="text"
 	id="course-input"
-	disabled={!institution}
+	disabled={!institution || offline()}
 	class="input"
 	placeholder={i18next.t('vines:search_course')}
 	onchange={(e) => {

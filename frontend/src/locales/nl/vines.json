@@ -45,5 +45,8 @@
     "course_update_apply": "Tros bijwerken",
     "course_update_keep": "Behoud huidige",
     "err_course_update": "Bijwerken mislukt",
-    "err_course_update_text": "De vakgegevens konden niet worden bijgewerkt, probeer het opnieuw"
+    "err_course_update_text": "De vakgegevens konden niet worden bijgewerkt, probeer het opnieuw",
+    "course_search_offline": "Je bent offline. De vakkenlijst doorzoeken vereist een verbinding.",
+    "course_search_unreachable": "De Kairos server is onbereikbaar, dus de vakkenlijst kan niet doorzocht worden.",
+    "course_search_offline_title": "Vakken zoeken vereist een verbinding"
 }

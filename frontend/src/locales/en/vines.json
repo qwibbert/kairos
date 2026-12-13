@@ -45,5 +45,8 @@
     "course_update_apply": "Update vine",
     "course_update_keep": "Keep current",
     "err_course_update": "Update failed",
-    "err_course_update_text": "The course details could not be updated, please try again"
+    "err_course_update_text": "The course details could not be updated, please try again",
+    "course_search_offline": "You're offline. Searching the course catalogue needs a connection.",
+    "course_search_unreachable": "The Kairos server is unreachable, so the course catalogue cannot be searched.",
+    "course_search_offline_title": "Course search needs a connection"
 }

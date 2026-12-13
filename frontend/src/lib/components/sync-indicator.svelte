@@ -1,8 +1,12 @@
 <script lang="ts">
+	import i18next from 'i18next';
 	import { CloudDownload } from 'lucide-svelte';
 	import CloudCheck from 'lucide-svelte/icons/cloud-check';
+	import CloudOff from 'lucide-svelte/icons/cloud-off';
 	import { DateTime } from 'luxon';
 	import { onMount } from 'svelte';
+
+	import { offline } from '$lib/network.svelte';
 
 	import { sessions_sync_state } from '../../db/sessions/client';
 	import { settings_sync_state } from '../../db/settings/client';
@@ -45,7 +49,11 @@
 	let last_sync: DateTime | undefined = $state(undefined);
 </script>
 
-{#if sessions_active || vines_active || settings_active}
+{#if offline()}
+	<div class="tooltip tooltip-bottom" data-tip={i18next.t('common:offline')}>
+		<CloudOff class="size-[1.5em]" />
+	</div>
+{:else if sessions_active || vines_active || settings_active}
 	<CloudDownload color="var(--color-primary)" class="size-[1.5em]" />
 	<!-- {#if status == 'ERROR'}
 		<CloudAlert color="var(--color-error)" class="size-[1.5em]" />
