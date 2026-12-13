@@ -388,7 +388,7 @@
 			</fieldset>
 
 			<fieldset class="fieldset w-full">
-				<legend class="fieldset-legend">{i18next.t('settings:hollydays')}</legend>
+				<legend class="fieldset-legend">{i18next.t('settings:holidays')}</legend>
 				<label class="label">
 					<input
 						type="checkbox"
