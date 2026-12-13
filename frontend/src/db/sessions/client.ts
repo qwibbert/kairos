@@ -143,7 +143,7 @@ export async function setup_sessions_sync() {
 									// TODO: error handling
 								} else {
 									await db_vine.update({
-										parent_id: undefined,
+										parent_id: '',
 									});
 								}
 

@@ -70,7 +70,7 @@
 			const vine = await Vine.createVine({
 				type: VineType.Course,
 				title: course.title,
-				parent_id: parent?.getDocProp('id') ?? undefined,
+				parent_id: parent?.getDocProp('id') ?? '',
 				public: true,
 				course_id: course.id,
 				course_title: course.title,
@@ -142,9 +142,6 @@
 									>
 										<span>{course.course_code}</span>
 										<span>{course.instructor}</span>
-										{#if course.years.length > 0}
-											<span>{course.years.join(', ')}</span>
-										{/if}
 									</div>
 								</div>
 								{#if app_state.vine_tree.findVineWithPropValue('course_code', course.course_code)}

@@ -192,7 +192,7 @@ export class Vine {
 			if (child.doc!.id == this.doc!.id) {
 				push_toast('error', { type: 'simple', text: 'Found recursive vine! Trying to fix! ' });
 				await child.update({
-					parent_id: undefined,
+					parent_id: '',
 				});
 				continue;
 			}

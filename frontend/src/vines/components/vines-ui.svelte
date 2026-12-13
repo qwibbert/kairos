@@ -285,7 +285,7 @@
 						}
 					}
 				} else {
-					const res = await vine_moving.update({ parent_id: undefined });
+					const res = await vine_moving.update({ parent_id: '' });
 
 					if (res instanceof VineError) {
 						// TODO: error handling

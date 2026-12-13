@@ -156,7 +156,15 @@ export class VineTreeNode {
 		let root_vines: VinesDocument[] | null;
 
 		try {
-			root_vines = await db.vines.find({ selector: { parent_id: { $eq: '' } } }).exec();
+			// Root vines are stored with an empty `parent_id`, but older code paths
+			// could leave the field unset, so both need to be matched here.
+			root_vines = await db.vines
+				.find({
+					selector: {
+						$or: [{ parent_id: { $eq: '' } }, { parent_id: { $exists: false } }],
+					},
+				})
+				.exec();
 		} catch (e) {
 			return VineErrorFactory.other(e);
 		}
