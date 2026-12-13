@@ -1,12 +1,28 @@
-## v0.10.0 (2026-11-03)
+## v0.10.0 (2026-12-13)
+
+This release makes Kairos work offline. The app is installable as a progressive web app, keeps running when the connection drops or the server is unreachable, and notifies you when a new version has been deployed. Courses also gained lifecycle support: courses available in several academic years no longer show up once per year, imported courses can be updated when newer metadata is published, and discontinued courses are flagged.
 
 ### Feat
 
 - **skills**: add relevant skills to project
+- Offline support: installable PWA with a cached app shell, offline fallback page and update notifications
+- Detect an unreachable server separately from a lost connection and disable login and course search while it is down
+- Update an imported course when newer metadata is available from a more recent academic year
+- Indicate courses that are no longer offered
+- Report course import errors instead of failing silently
+- Support uploading course files for multiple academic years in the backend
+
+### Fix
+
+- Courses showing up once per academic year in the course search
+- Imported courses not showing in the vine list due to a parent id contract mismatch
+- Memory leak during active sessions and a stuck screen wake lock
 
 ### Refactor
 
 - **toasts**: refactor toasts code
+- Improve course import modal layout
+- Remove database migrations
 
 ## v0.9.3 (2026-06-23)
 

@@ -6,6 +6,7 @@
 	"updated": "Kairos was updated to a new version. You can read the release notes below.",
 	"disable_autoshow": "Click here to prevent this window from appearing on subsequent updates.",
 	"no_notes": "No information available on this version",
+	"0.10.0_notes": "Kairos now works offline. The app installs as a progressive web app and caches itself after the first visit, so losing your connection — or losing the server — no longer locks you out: your vines, sessions and notes keep working and sync again once the connection returns. Logging in and searching the course list still need the server, and Kairos tells you clearly when they are unavailable, just like it tells you when a new version has been deployed. This release also adds real course lifecycle support: courses that exist in more than one academic year no longer show up twice in the search, imported courses can be updated when the university publishes newer metadata, and courses that are no longer offered are flagged. Finally, imported courses that never made it into your vine list now show up correctly, failed imports report what went wrong, and a memory leak that could slow Kairos down during longer sessions was fixed.",
 	"0.9.3_notes": "This release fixes a bug that caused a failure on creating a new vine. Additionally, a bug related to session goals getting overwritten when pausing a session was fixed.",
 	"0.9.2_notes": "This release fixes a bug that caused vines to not show up in certain cases.",
 	"0.9.1_notes": "This release fixes a bug that caused the building process to fail.",
