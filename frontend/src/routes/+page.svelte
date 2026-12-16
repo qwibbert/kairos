@@ -32,7 +32,7 @@
 	import { push_toast } from '$lib/toasts';
 
 	import { db } from '../db/db';
-	import { sessions_sync_state } from '../db/sessions/client';
+	import { suspend_sessions_sync } from '../db/sessions/client';
 	import type { SessionDocument } from '../db/sessions/define.svelte';
 	import { PomoType, SessionStatus, session_time_defaults } from '../db/sessions/define.svelte';
 	import SettingsModal from '../settings/components/settings-modal.svelte';
@@ -62,7 +62,7 @@
 			// Incase the session was interrupted, we can just resume it
 			// TODO: session locking
 			if (app_state.session?.status == SessionStatus.Active && !app_state.timer_interval) {
-				await sessions_sync_state?.pause();
+				await suspend_sessions_sync();
 				await start_timer();
 			}
 

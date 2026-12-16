@@ -10,6 +10,15 @@ import { VineType } from '../vines/define';
 import type { SessionDocType } from './define.svelte';
 
 export let sessions_sync_state: RxReplicationState<SessionDocType, unknown> | null = null;
+
+/**
+ * Whether session replication should be suspended. Kept apart from the replication state
+ * because `db.ts` creates that state 10 ms after the first render, so a suspend asked for
+ * during resume-on-load would otherwise land on a null state and be lost, leaving the
+ * resumed session pushing once per write.
+ */
+let sync_suspended = false;
+
 const sessions_stream$ = new Subject();
 
 function setup_sessions_subscription() {
@@ -33,6 +42,8 @@ function setup_sessions_subscription() {
  * the elapsed time and would otherwise be pushed to the server once per second.
  */
 export async function suspend_sessions_sync(): Promise<void> {
+	sync_suspended = true;
+
 	await sessions_sync_state?.pause();
 }
 
@@ -41,6 +52,8 @@ export async function suspend_sessions_sync(): Promise<void> {
  * no user to replicate to.
  */
 export async function resume_sessions_sync(): Promise<void> {
+	sync_suspended = false;
+
 	if (client?.authStore.isValid && client.authStore.record?.id) {
 		await sessions_sync_state?.start();
 	}
@@ -214,13 +227,21 @@ export async function setup_sessions_sync() {
 
 	if (client?.authStore.isValid && client.authStore.record?.id) {
 		setup_sessions_subscription();
-		await sessions_sync_state?.start();
+
+		// A session that was active when the page loaded suspends replication before this
+		// point, while there is no state to suspend yet.
+		if (!sync_suspended) {
+			await sessions_sync_state?.start();
+		}
 	}
 
 	client?.authStore.onChange(async (token) => {
 		if (token) {
 			setup_sessions_subscription();
-			await sessions_sync_state?.start();
+
+			if (!sync_suspended) {
+				await sessions_sync_state?.start();
+			}
 		} else {
 			await sessions_sync_state?.pause();
 		}
