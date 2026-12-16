@@ -1,14 +1,19 @@
 import { DateTime } from 'luxon';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../db'; // Adjust this import to your actual db instance location
 import type { SessionCollection, SessionDocument } from './define.svelte';
 import { PomoType, SessionStatus } from './define.svelte';
 
 let sessions: SessionCollection;
 
-beforeAll(async () => {
+beforeAll(() => {
     sessions = db.sessions;
+});
 
+beforeEach(async () => {
+    // Every test starts from an empty collection. Several of them read the whole collection
+    // or ask for the newest session, so a document left behind by an earlier test made them
+    // pass or fail on data they had not created.
     await sessions.find().remove();
 });
 
@@ -138,17 +143,6 @@ describe('session_collection_methods.get_last_resumable', () => {
 });
 
 describe('session_doc_methods.start', () => {
-    let session: SessionDocument | null;
-
-    beforeAll(async () => {
-        // Create a new session for testing
-        session = await sessions.new({
-            time_target: 1500,
-            pomo_type: PomoType.Pomo,
-            cycle: 1,
-        });
-    });
-
     it('should start a paused session and set status to Active', async () => {
         const pausedSession = await sessions.new({
             time_target: 1500,
@@ -204,7 +198,7 @@ describe('session_doc_methods.start', () => {
 describe('session_doc_methods.pause', () => {
     let session: SessionDocument | null;
 
-    beforeAll(async () => {
+    beforeEach(async () => {
         // Create a new session for testing
         session = await sessions.new({
             time_target: 1500,
@@ -255,7 +249,7 @@ describe('session_doc_methods.pause', () => {
 describe('session_doc_methods.skip', () => {
     let session: SessionDocument | null;
 
-    beforeAll(async () => {
+    beforeEach(async () => {
         // Create a new session for testing
         session = await sessions.new({
             time_target: 1500,
@@ -326,17 +320,6 @@ describe('session_doc_methods.skip', () => {
 });
 
 describe('session_doc_methods.next', () => {
-    let session: SessionDocument | null;
-
-    beforeAll(async () => {
-        // Create a new session for testing
-        session = await sessions.new({
-            time_target: 1500,
-            pomo_type: PomoType.Pomo,
-            cycle: 1,
-        });
-    });
-
     it('should create a short break after a pomodoro (not 4th cycle)', async () => {
         let pomoSession = await sessions.new({
             time_target: 1500,
