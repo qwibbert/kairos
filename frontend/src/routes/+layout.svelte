@@ -22,6 +22,7 @@
 	import type { UsersRecord } from '$lib/pocketbase/types';
 	import '$lib/style.css';
 	import { init_updates } from '$lib/updates.svelte';
+	import { watch_wake_lock } from '$lib/wake_lock';
 
 	import { db } from '../db/db';
 	import { VineType, type VinesDocument } from '../db/vines/define';
@@ -102,6 +103,7 @@
 	schedule_course_latest_refresh();
 
 	init_updates();
+	watch_wake_lock(app_state);
 
 	db.vines.$.subscribe(async () => {
 		const vine_tree = await VineTree.buildTree();

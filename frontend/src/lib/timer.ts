@@ -3,6 +3,7 @@ import { attribute_elapsed, SessionStatus, type SessionDocument } from "../db/se
 import type { AppState } from "./context";
 import { Logger } from "./logger";
 import { play_timer_finish_sound } from "./sounds";
+import { release_wake_lock } from "./wake_lock";
 
 export async function tick(app_state: AppState): Promise<SessionDocument | null> {
     if (app_state.session) {
@@ -69,10 +70,7 @@ async function handle_session_complete(
         clearInterval(app_state.timer_interval);
         app_state.timer_interval = null;
 
-        if (app_state.wake_lock) {
-            await app_state.wake_lock.release();
-            app_state.wake_lock = null;
-        }
+        await release_wake_lock(app_state);
     }
 
     document.title = 'Kairos';

@@ -28,6 +28,7 @@
 	import { get_app_state } from '$lib/context';
 	import { play_button_sound } from '$lib/sounds';
 	import { tick_guarded } from '$lib/timer';
+	import { release_wake_lock, request_wake_lock } from '$lib/wake_lock';
 	import { push_toast } from '$lib/toasts';
 
 	import { db } from '../db/db';
@@ -112,16 +113,12 @@
 			app_state.timer_interval = null;
 		}
 
-		if ('wakeLock' in navigator && !app_state.wake_lock) {
-			try {
-				app_state.wake_lock = await navigator.wakeLock.request('screen');
-			} catch (err) {
-				push_toast('error', {
-					type: 'headed',
-					header: i18next.t('session:wakelock'),
-					text: i18next.t('session:err_wakelock'),
-				});
-			}
+		if ((await request_wake_lock(app_state)) === 'failed') {
+			push_toast('error', {
+				type: 'headed',
+				header: i18next.t('session:wakelock'),
+				text: i18next.t('session:err_wakelock'),
+			});
 		}
 
 		app_state.timer_interval = setInterval(async () => {
@@ -171,10 +168,7 @@
 			clearInterval(app_state.timer_interval);
 			app_state.timer_interval = null;
 		}
-		if (app_state.wake_lock) {
-			await app_state.wake_lock.release();
-			app_state.wake_lock = null;
-		}
+		await release_wake_lock(app_state);
 	}
 </script>
 
