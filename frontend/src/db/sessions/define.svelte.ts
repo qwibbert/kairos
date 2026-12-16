@@ -204,7 +204,8 @@ export const session_doc_methods: SessionDocMethods = {
 
 		if (this.status == SessionStatus.Paused) {
 			if (this.paused_at) {
-				const pause_duration = Math.floor(Date.now() - this.paused_at);
+				const paused_at = this.paused_at;
+				const duration = pause_duration_seconds(paused_at);
 
 				return await this.incrementalModify((s) => {
 					s.status = SessionStatus.Active;
@@ -212,8 +213,8 @@ export const session_doc_methods: SessionDocMethods = {
 					s.pauses = [
 						...(s.pauses ?? []),
 						{
-							timestamp: new Date(this.paused_at ?? 0).toISOString().replace('T', ' '),
-							duration: pause_duration,
+							timestamp: new Date(paused_at).toISOString().replace('T', ' '),
+							duration,
 						},
 					];
 					s.updated_at = new Date().toISOString().replace('T', ' ');
@@ -290,10 +291,12 @@ export const session_doc_methods: SessionDocMethods = {
 		await resume_sessions_sync();
 
 		if (this.status == SessionStatus.Paused && this.paused_at) {
+			const paused_at = this.paused_at;
+
 			await this.incrementalModify((s) => {
 				s.pauses?.push({
-					timestamp: new Date(this.paused_at).toISOString().replace('T', ' '),
-					duration: Math.floor((Date.now() - new Date(this.paused_at).getTime()) / 1000),
+					timestamp: new Date(paused_at).toISOString().replace('T', ' '),
+					duration: pause_duration_seconds(paused_at),
 				});
 				s.status = SessionStatus.Skipped;
 				s.updated_at = new Date().toISOString().replace('T', ' ');
@@ -460,6 +463,15 @@ export function attribute_elapsed(
 	buckets[today] = Math.max(0, (buckets[today] ?? 0) + delta);
 
 	return buckets;
+}
+
+/**
+ * Length of a pause in seconds, the unit used by the rest of the session document
+ * (`time_target`, `time_elapsed`). Resuming a session used to record milliseconds here
+ * while skipping one recorded seconds, which only shows once something reads it back.
+ */
+function pause_duration_seconds(paused_at: number): number {
+	return Math.floor((Date.now() - paused_at) / 1000);
 }
 
 function get_next_session_type(current_type: PomoType, cycle: number): PomoType {
