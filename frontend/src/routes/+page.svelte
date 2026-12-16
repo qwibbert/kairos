@@ -34,7 +34,7 @@
 	import { db } from '../db/db';
 	import { sessions_sync_state } from '../db/sessions/client';
 	import type { SessionDocument } from '../db/sessions/define.svelte';
-	import { PomoType, SessionStatus } from '../db/sessions/define.svelte';
+	import { PomoType, SessionStatus, session_time_defaults } from '../db/sessions/define.svelte';
 	import SettingsModal from '../settings/components/settings-modal.svelte';
 	import Statsmodal from '../stats/components/stats-modal.svelte';
 
@@ -99,7 +99,7 @@
 
 			app_state.session = await db.sessions.new({
 				pomo_type: PomoType.Pomo,
-				time_target: time_target ?? 25,
+				time_target: time_target ?? session_time_defaults[PomoType.Pomo],
 				cycle: 1,
 			});
 		}
@@ -219,7 +219,7 @@
 				}
 				app_state.session = await db.sessions.new({
 					pomo_type: type,
-					time_target: time_target ?? 25,
+					time_target: time_target ?? session_time_defaults[type],
 					cycle: 1,
 					vine: app_state.active_vine ?? undefined,
 				});

@@ -485,6 +485,18 @@ function get_next_session_type(current_type: PomoType, cycle: number): PomoType 
 	}
 }
 
+/**
+ * Session length in seconds per type, mirroring the `default` declared for each time setting
+ * on the settings schema. The schema fills those defaults in on every write, so these only
+ * apply to a settings document that lost a field, where falling back to anything else would
+ * start a session of the wrong length.
+ */
+export const session_time_defaults: Record<PomoType, number> = {
+	[PomoType.Pomo]: 25 * 60,
+	[PomoType.ShortBreak]: 5 * 60,
+	[PomoType.LongBreak]: 15 * 60,
+};
+
 async function get_session_config(
 	type: PomoType,
 	current_cycle: number,
@@ -492,19 +504,23 @@ async function get_session_config(
 	switch (type) {
 		case PomoType.Pomo:
 			return {
-				time: (await Settings.readSetting('pomo_time')) ?? 25 * 60,
+				time: (await Settings.readSetting('pomo_time')) ?? session_time_defaults[PomoType.Pomo],
 				cycle: current_cycle + 1,
-			}; // TODO: read from settings
+			};
 		case PomoType.ShortBreak:
 			return {
-				time: (await Settings.readSetting('short_break_time')) ?? 5 * 60,
+				time:
+					(await Settings.readSetting('short_break_time')) ??
+					session_time_defaults[PomoType.ShortBreak],
 				cycle: current_cycle,
-			}; // TODO: read from settings
+			};
 		case PomoType.LongBreak:
 			return {
-				time: (await Settings.readSetting('long_break_time')) ?? 15 * 60,
+				time:
+					(await Settings.readSetting('long_break_time')) ??
+					session_time_defaults[PomoType.LongBreak],
 				cycle: current_cycle,
-			}; // TODO: read from settings
+			};
 		default:
 			throw new Error(`Unknown PomoType: ${type}`);
 	}
