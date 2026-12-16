@@ -1,4 +1,4 @@
-import { SessionStatus, type SessionDocument } from "../db/sessions/define.svelte";
+import { attribute_elapsed, SessionStatus, type SessionDocument } from "../db/sessions/define.svelte";
 import type { AppState } from "./context";
 import { play_timer_finish_sound } from "./sounds";
 
@@ -10,18 +10,20 @@ export async function tick(app_state: AppState): Promise<SessionDocument | null>
         const remaining_minutes = Math.floor(remaining_seconds_total / 60);
         const remaining_seconds = remaining_seconds_total % 60;
 
-        const today = new Date().toDateString();
-        app_state.session.time_elapsed[today] = app_state.session.time_target - remaining_seconds_total;
+        const time_elapsed = attribute_elapsed(
+            app_state.session.time_elapsed as Record<string, number>,
+            app_state.session.time_target - remaining_seconds_total
+        );
 
         const formatted_seconds = remaining_seconds < 10 ? `0${remaining_seconds}` : remaining_seconds;
         document.title = `${remaining_minutes}:${formatted_seconds} | Kairos`;
 
         // Check completion
         if (remaining_ms <= 0) {
-            return await handle_session_complete(app_state);
+            return await handle_session_complete(app_state, time_elapsed);
         } else return await app_state.session.incrementalUpdate({
             $set: {
-                time_elapsed: JSON.parse(JSON.stringify(app_state.session.time_elapsed)),
+                time_elapsed,
                 updated_at: new Date().toISOString().replace('T', ' '),
             },
         });
@@ -30,7 +32,10 @@ export async function tick(app_state: AppState): Promise<SessionDocument | null>
     }
 }
 
-async function handle_session_complete(app_state: AppState): Promise<SessionDocument | null> {
+async function handle_session_complete(
+    app_state: AppState,
+    time_elapsed: Record<string, number>,
+): Promise<SessionDocument | null> {
     if (!app_state.settings?.auto_start) {
         clearInterval(app_state.timer_interval);
         app_state.timer_interval = null;
@@ -49,7 +54,7 @@ async function handle_session_complete(app_state: AppState): Promise<SessionDocu
     await app_state.session!.incrementalUpdate({
         $set: {
             status: SessionStatus.Ready,
-            time_elapsed: JSON.parse(JSON.stringify(app_state.session!.time_elapsed)),
+            time_elapsed,
             date_finished: Date.now(),
             updated_at: new Date().toISOString().replace('T', ' '),
         },

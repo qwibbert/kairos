@@ -40,7 +40,12 @@
 	// === STATE VARIABLES ===
 	const app_state = get_app_state();
 	const remaining_time = $derived(
-		app_state.session ? app_state.session.time_target - app_state.session.get_time_elapsed() : 0,
+		app_state.session
+			? Math.min(
+					app_state.session.time_target,
+					Math.max(0, app_state.session.time_target - app_state.session.get_time_elapsed()),
+				)
+			: 0,
 	);
 	const minutes = $derived(Math.floor(remaining_time / 60));
 	const seconds = $derived(remaining_time % 60);

@@ -261,12 +261,15 @@ export const session_doc_methods: SessionDocMethods = {
 		const remaining_ms = Math.max(0, (this.time_end ?? 0) - Date.now());
 		const remaining_seconds = Math.ceil(remaining_ms / 1000);
 
-		this.time_elapsed[new Date().toDateString()] = this.time_target - remaining_seconds;
+		const time_elapsed = attribute_elapsed(
+			this.time_elapsed as Record<string, number>,
+			this.time_target - remaining_seconds,
+		);
 
 		return await this.incrementalUpdate({
 			$set: {
 				status: SessionStatus.Paused,
-				time_elapsed: $state.snapshot(this.time_elapsed),
+				time_elapsed,
 				paused_at: Date.now(),
 				updated_at: new Date().toISOString().replace('T', ' '),
 			},
@@ -303,12 +306,15 @@ export const session_doc_methods: SessionDocMethods = {
 			const remaining_ms = Math.max(0, (this.time_end ?? 0) - Date.now());
 			const remaining_seconds = Math.ceil(remaining_ms / 1000);
 
-			this.time_elapsed[new Date().toDateString()] = this.time_target - remaining_seconds;
+			const time_elapsed = attribute_elapsed(
+				this.time_elapsed as Record<string, number>,
+				this.time_target - remaining_seconds,
+			);
 
 			await this.incrementalUpdate({
 				$set: {
 					status: SessionStatus.Skipped,
-					time_elapsed: $state.snapshot(this.time_elapsed),
+					time_elapsed,
 					paused_at: Date.now(),
 					updated_at: new Date().toISOString().replace('T', ' '),
 				},
@@ -431,6 +437,32 @@ export const session_collection_methods: SessionCollectionMethods = {
 		}).exec();
 	},
 };
+
+/**
+ * Spreads the elapsed time of a session over the days it was studied on.
+ *
+ * `time_elapsed` is keyed by `Date.toDateString()` and is expected to add up to the
+ * total number of seconds the session has been running. Only the difference between
+ * the stored total and `total_seconds` is attributed to today, so a session that
+ * spans midnight keeps yesterday's share instead of counting it twice.
+ */
+export function attribute_elapsed(
+	time_elapsed: Record<string, number> | null | undefined,
+	total_seconds: number,
+	now = new Date(),
+): Record<string, number> {
+	const buckets: Record<string, number> = { ...(time_elapsed ?? {}) };
+	const attributed = Object.values(buckets).reduce((sum, elapsed) => sum + (elapsed ?? 0), 0);
+	const delta = total_seconds - attributed;
+
+	if (delta === 0) return buckets;
+
+	const today = now.toDateString();
+	// Repairing an already inflated document should never produce negative study time
+	buckets[today] = Math.max(0, (buckets[today] ?? 0) + delta);
+
+	return buckets;
+}
 
 function get_next_session_type(current_type: PomoType, cycle: number): PomoType {
 	if (current_type === PomoType.Pomo) {
