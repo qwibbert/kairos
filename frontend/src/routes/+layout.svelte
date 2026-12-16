@@ -33,6 +33,7 @@
 	const app_state: AppState = $state({
 		session: null,
 		timer_interval: null,
+		is_ticking: false,
 		settings: null,
 		vine_tree: null,
 		wake_lock: null,

@@ -1,5 +1,6 @@
 import { attribute_elapsed, SessionStatus, type SessionDocument } from "../db/sessions/define.svelte";
 import type { AppState } from "./context";
+import { Logger } from "./logger";
 import { play_timer_finish_sound } from "./sounds";
 
 export async function tick(app_state: AppState): Promise<SessionDocument | null> {
@@ -29,6 +30,33 @@ export async function tick(app_state: AppState): Promise<SessionDocument | null>
         });
     } else {
         return null;
+    }
+}
+
+/**
+ * Runs a single tick, unless the previous one is still running.
+ *
+ * `setInterval` does not await its callback, so a tick that takes longer than the
+ * interval — a completion, which plays a sound and creates the next session — would
+ * overlap with the next firing and complete the same session twice.
+ */
+export async function tick_guarded(app_state: AppState): Promise<void> {
+    if (app_state.is_ticking) return;
+
+    app_state.is_ticking = true;
+
+    const ticked = app_state.session;
+
+    try {
+        const updated = await tick(app_state);
+
+        // Pausing or skipping replaces the session while the tick was in flight,
+        // in which case the user action wins over this tick's stale result
+        if (app_state.session === ticked) app_state.session = updated;
+    } catch (err) {
+        Logger.error(`Ticking the timer failed: ${err}`);
+    } finally {
+        app_state.is_ticking = false;
     }
 }
 

@@ -27,7 +27,7 @@
 	import KairosLogo from '$lib/components/ui/kairos-logo.svelte';
 	import { get_app_state } from '$lib/context';
 	import { play_button_sound } from '$lib/sounds';
-	import { tick } from '$lib/timer';
+	import { tick_guarded } from '$lib/timer';
 	import { push_toast } from '$lib/toasts';
 
 	import { db } from '../db/db';
@@ -132,7 +132,7 @@
 				return;
 			}
 
-			app_state.session = await tick(app_state);
+			await tick_guarded(app_state);
 		}, 1000);
 	}
 

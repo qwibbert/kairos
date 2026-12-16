@@ -24,6 +24,8 @@ export interface AppState {
 	session: SessionDocument | null;
 	settings: SettingsDocument | null;
 	timer_interval: ReturnType<typeof setTimeout> | null;
+	/** True while a tick is running, so the interval cannot start a second one. */
+	is_ticking: boolean;
 	wake_lock: WakeLockSentinel | null;
 	user: UsersRecord | null;
 	active_vine: VineTreeNode | null;
