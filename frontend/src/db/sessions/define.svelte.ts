@@ -121,6 +121,7 @@ export type SessionDocMethods = {
 	skip: (override_type?: PomoType, vine?: VineTreeNode) => Promise<SessionDocument | null>;
 	next: (override_type?: PomoType, vine?: VineTreeNode) => Promise<SessionDocument | null>;
 	get_time_elapsed: () => number;
+	get_remaining_seconds: (now?: number) => number;
 	upload: () => Promise<void>;
 };
 
@@ -350,6 +351,23 @@ export const session_doc_methods: SessionDocMethods = {
 	get_time_elapsed: function (this: SessionDocument): number {
 		return total_elapsed_seconds(this.getLatest().time_elapsed as Record<string, number>);
 	},
+	/**
+	 * Seconds left in the session.
+	 *
+	 * While the session runs this counts down from `time_end`, which is the only field that
+	 * says how much time is actually left; `time_elapsed` is written every few seconds at
+	 * most, so reading it for the countdown would make the display stutter with the write
+	 * schedule. Once the session is no longer running, `time_end` stops being maintained and
+	 * the recorded elapsed time is the accurate one.
+	 */
+	get_remaining_seconds: function (this: SessionDocument, now = Date.now()): number {
+		const remaining =
+			this.status == SessionStatus.Active && this.time_end
+				? Math.ceil((this.time_end - now) / 1000)
+				: this.time_target - total_elapsed_seconds(this.time_elapsed as Record<string, number>);
+
+		return Math.min(this.time_target, Math.max(0, remaining));
+	},
 };
 
 export const session_collection_methods: SessionCollectionMethods = {
@@ -435,6 +453,15 @@ export const session_collection_methods: SessionCollectionMethods = {
 };
 
 /**
+ * Total number of seconds recorded across the day buckets of a session.
+ */
+export function total_elapsed_seconds(
+	time_elapsed: Record<string, number> | null | undefined,
+): number {
+	return Object.values(time_elapsed ?? {}).reduce((total, elapsed) => total + (elapsed ?? 0), 0);
+}
+
+/**
  * Spreads the elapsed time of a session over the days it was studied on.
  *
  * `time_elapsed` is keyed by `Date.toDateString()` and is expected to add up to the
@@ -442,13 +469,6 @@ export const session_collection_methods: SessionCollectionMethods = {
  * the stored total and `total_seconds` is attributed to today, so a session that
  * spans midnight keeps yesterday's share instead of counting it twice.
  */
-/** Total number of seconds recorded across the day buckets of a session. */
-export function total_elapsed_seconds(
-	time_elapsed: Record<string, number> | null | undefined,
-): number {
-	return Object.values(time_elapsed ?? {}).reduce((total, elapsed) => total + (elapsed ?? 0), 0);
-}
-
 export function attribute_elapsed(
 	time_elapsed: Record<string, number> | null | undefined,
 	total_seconds: number,

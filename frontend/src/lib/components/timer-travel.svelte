@@ -5,12 +5,16 @@
     const { session }: {session: SessionDocument  | null} = $props();
 
     async function travel(seconds: number) {
-       await session?.incrementalUpdate({
+        // Count from the newest revision: the page only refreshes its handle once per tick,
+        // so two presses in a row would otherwise both start from the same `time_end`.
+        const current = session?.getLatest();
+
+        await current?.incrementalUpdate({
             $set: {
-                time_end: session.time_end - (seconds * 1000),
+                time_end: current.time_end - (seconds * 1000),
                 updated_at: new Date().toISOString().replace('T', ' ')
             }
-       })
+        })
     }
 </script>
 

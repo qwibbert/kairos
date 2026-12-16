@@ -40,14 +40,12 @@
 
 	// === STATE VARIABLES ===
 	const app_state = get_app_state();
-	const remaining_time = $derived(
-		app_state.session
-			? Math.min(
-					app_state.session.time_target,
-					Math.max(0, app_state.session.time_target - app_state.session.get_time_elapsed()),
-				)
-			: 0,
-	);
+	/**
+	 * The clock the countdown counts down from, moved on once per interval. Reading the
+	 * session document instead would tie the display to how often the timer writes it.
+	 */
+	let now_ms = $state(Date.now());
+	const remaining_time = $derived(app_state.session?.get_remaining_seconds(now_ms) ?? 0);
 	const minutes = $derived(Math.floor(remaining_time / 60));
 	const seconds = $derived(remaining_time % 60);
 	let start_button = $state<HTMLButtonElement>();
@@ -108,6 +106,8 @@
 	async function start_timer() {
 		if (!app_state.session) return;
 
+		now_ms = Date.now();
+
 		if (app_state.timer_interval) {
 			clearInterval(app_state.timer_interval);
 			app_state.timer_interval = null;
@@ -122,6 +122,8 @@
 		}
 
 		app_state.timer_interval = setInterval(async () => {
+			now_ms = Date.now();
+
 			if (!app_state.session || app_state.session.status !== SessionStatus.Active) {
 				await stop_timer();
 				return;
@@ -136,6 +138,7 @@
 	async function start_session() {
 		if (app_state.session) {
 			app_state.session = await app_state.session.start();
+			now_ms = Date.now();
 			await start_timer();
 		}
 	}
@@ -143,7 +146,8 @@
 	async function pause_session() {
 		if (app_state.session) {
 			app_state.session = await app_state.session.pause();
-			
+			now_ms = Date.now();
+
 			await stop_timer();
 		}
 	}
@@ -154,6 +158,7 @@
 				override_type,
 				app_state.active_vine ?? undefined,
 			);
+			now_ms = Date.now();
 
 			if (app_state.settings?.auto_start) {
 				await start_session();

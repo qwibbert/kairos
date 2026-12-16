@@ -35,6 +35,7 @@
 		session: null,
 		timer_interval: null,
 		is_ticking: false,
+		last_persist_at: 0,
 		settings: null,
 		vine_tree: null,
 		wake_lock: null,

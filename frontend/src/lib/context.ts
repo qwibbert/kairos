@@ -26,6 +26,12 @@ export interface AppState {
 	timer_interval: ReturnType<typeof setTimeout> | null;
 	/** True while a tick is running, so the interval cannot start a second one. */
 	is_ticking: boolean;
+	/**
+	 * When the running session last wrote its `time_elapsed`. The countdown comes from
+	 * `time_end`, so the timer only needs to flush the recorded time now and then instead
+	 * of writing once per second.
+	 */
+	last_persist_at: number;
 	wake_lock: WakeLockSentinel | null;
 	user: UsersRecord | null;
 	active_vine: VineTreeNode | null;

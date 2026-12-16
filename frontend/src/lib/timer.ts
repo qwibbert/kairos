@@ -5,17 +5,30 @@ import { Logger } from "./logger";
 import { play_timer_finish_sound } from "./sounds";
 import { release_wake_lock } from "./wake_lock";
 
+/**
+ * How often a running session writes its `time_elapsed`.
+ *
+ * The countdown counts down from `time_end`, so the document does not have to carry the
+ * elapsed time for the display to stay correct. Flushing every 15 s takes about a hundred
+ * writes out of a 25 minute session, and a reload loses at most this much of the recorded
+ * time — the next tick recomputes it from `time_end` anyway.
+ */
+const PERSIST_INTERVAL_MS = 15_000;
+
 export async function tick(app_state: AppState): Promise<SessionDocument | null> {
     if (app_state.session) {
+        // The page holds the revision it was handed last, and between flushes that is not
+        // the newest one: the travel buttons move `time_end` from outside the timer.
+        const session = app_state.session.getLatest();
         const now = Date.now();
-        const remaining_ms = Math.max(0, (app_state.session?.time_end ?? 0) - now);
+        const remaining_ms = Math.max(0, (session.time_end ?? 0) - now);
         const remaining_seconds_total = Math.ceil(remaining_ms / 1000);
         const remaining_minutes = Math.floor(remaining_seconds_total / 60);
         const remaining_seconds = remaining_seconds_total % 60;
 
         const time_elapsed = attribute_elapsed(
-            app_state.session.time_elapsed as Record<string, number>,
-            app_state.session.time_target - remaining_seconds_total
+            session.time_elapsed as Record<string, number>,
+            session.time_target - remaining_seconds_total
         );
 
         const formatted_seconds = remaining_seconds < 10 ? `0${remaining_seconds}` : remaining_seconds;
@@ -23,8 +36,16 @@ export async function tick(app_state: AppState): Promise<SessionDocument | null>
 
         // Check completion
         if (remaining_ms <= 0) {
-            return await handle_session_complete(app_state, time_elapsed);
-        } else return await app_state.session.incrementalUpdate({
+            return await handle_session_complete(app_state, session, time_elapsed);
+        }
+
+        // Nothing to write this second, but the newest revision still goes back to the page
+        // so a move made from outside the timer shows up without waiting for the next flush.
+        if (now - app_state.last_persist_at < PERSIST_INTERVAL_MS) return session;
+
+        app_state.last_persist_at = now;
+
+        return await session.incrementalUpdate({
             $set: {
                 time_elapsed,
                 updated_at: new Date().toISOString().replace('T', ' '),
@@ -64,6 +85,7 @@ export async function tick_guarded(app_state: AppState): Promise<void> {
 
 async function handle_session_complete(
     app_state: AppState,
+    session: SessionDocument,
     time_elapsed: Record<string, number>,
 ): Promise<SessionDocument | null> {
     if (!app_state.settings?.auto_start) {
@@ -77,7 +99,7 @@ async function handle_session_complete(
 
     await play_timer_finish_sound();
 
-    await app_state.session!.incrementalUpdate({
+    await session.incrementalUpdate({
         $set: {
             status: SessionStatus.Ready,
             time_elapsed,
@@ -86,7 +108,9 @@ async function handle_session_complete(
         },
     });
 
-    const new_session = await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
+    app_state.last_persist_at = Date.now();
+
+    const new_session = await session.next(undefined, app_state.active_vine ?? undefined);
 
     // The finished session and the one that follows it leave in a single request. With
     // auto_start the next session suspends replication right after this, but a push that
