@@ -8,6 +8,7 @@ import { Vine } from 'src/vines/vine';
 import { VineTree, VineTreeNode } from 'src/vines/vine-tree.svelte';
 
 import { category_color } from '$lib/colors';
+import { to_db_timestamp } from '$lib/time';
 
 interface VineTimeCount {
 	vine: VineTreeNode;
@@ -172,8 +173,8 @@ export async function get_day_histogram_echarts(
 		.find({
 			selector: {
 				$and: [
-					{ updated_at: { $gte: start_day.startOf('week').toISO()?.replace('T', ' ') } },
-					{ updated_at: { $lte: start_day.endOf('week').toISO()?.replace('T', ' ') } },
+					{ updated_at: { $gte: to_db_timestamp(start_day.startOf('week')) } },
+					{ updated_at: { $lte: to_db_timestamp(start_day.endOf('week')) } },
 					{ pomo_type: { $eq: PomoType.Pomo } },
 				],
 			},
@@ -238,8 +239,8 @@ export async function get_year_histogram_echarts(
 		.find({
 			selector: {
 				$and: [
-					{ updated_at: { $gte: day.startOf('year').toISO()?.replace('T', ' ') } },
-					{ updated_at: { $lte: day.endOf('year').toISO()?.replace('T', ' ') } },
+					{ updated_at: { $gte: to_db_timestamp(day.startOf('year')) } },
+					{ updated_at: { $lte: to_db_timestamp(day.endOf('year')) } },
 					{ pomo_type: { $eq: PomoType.Pomo } },
 				],
 			},

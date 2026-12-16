@@ -7,6 +7,7 @@ import {
 	type RxJsonSchema,
 	toTypedRxJsonSchema,
 } from 'rxdb';
+import { to_db_timestamp } from 'src/lib/time';
 import { Settings } from 'src/settings/settings.svelte';
 import type { VineTreeNode } from 'src/vines/vine-tree.svelte';
 
@@ -426,7 +427,7 @@ export const session_collection_methods: SessionCollectionMethods = {
 							{ status: { $eq: SessionStatus.Interrupted } },
 						],
 					},
-					{ updated_at: { $gt: DateTime.now().minus({ hours: 8 }).toISO().replace('T', ' ') } },
+					{ updated_at: { $gt: to_db_timestamp(DateTime.now().minus({ hours: 8 })) } },
 					{ locked_by: { $eq: kairos_state.get('client_id') } },
 				],
 			},

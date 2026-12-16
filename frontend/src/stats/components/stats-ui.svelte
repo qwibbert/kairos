@@ -14,6 +14,7 @@
 	import { modals } from 'svelte-modals';
 
 	import { get_app_state } from '$lib/context';
+	import { to_db_timestamp } from '$lib/time';
 
 	import Histogram from './histogram.svelte';
 	import PieChart from './pie-chart.svelte';
@@ -46,8 +47,8 @@
 			.find({
 				selector: {
 					$and: [
-						{ updated_at: { $gte: DateTime.now().startOf('day').toISO().replace('T', ' ') } },
-						{ updated_at: { $lte: DateTime.now().endOf('day').toISO().replace('T', '') } },
+						{ updated_at: { $gte: to_db_timestamp(DateTime.now().startOf('day')) } },
+						{ updated_at: { $lte: to_db_timestamp(DateTime.now().endOf('day')) } },
 						{ pomo_type: { $eq: PomoType.Pomo } },
 						{ time_end: { $exists: true } },
 					],
