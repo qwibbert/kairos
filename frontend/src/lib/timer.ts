@@ -91,6 +91,6 @@ async function handle_session_complete(
     if (app_state.settings?.auto_start) {
         const new_session = await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
 
-        return await new_session?.start(true) ?? app_state.session;
+        return await new_session?.start() ?? app_state.session;
     } else return await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
 }

@@ -115,7 +115,7 @@ export type SessionDocType = ExtractDocumentTypeFromTypedRxJsonSchema<typeof sch
 export const session_schema: RxJsonSchema<SessionDocType> = session_schema_literal;
 
 export type SessionDocMethods = {
-	start: (increment_cycle: boolean) => Promise<SessionDocument>;
+	start: () => Promise<SessionDocument>;
 	pause: () => Promise<SessionDocument>;
 	skip: (override_type?: PomoType, vine?: VineTreeNode) => Promise<SessionDocument | null>;
 	next: (override_type?: PomoType, vine?: VineTreeNode) => Promise<SessionDocument | null>;
@@ -176,10 +176,7 @@ export interface Pauses {
 }
 
 export const session_doc_methods: SessionDocMethods = {
-	start: async function (
-		this: SessionDocument,
-		increment_cycle: boolean,
-	): Promise<SessionDocument> {
+	start: async function (this: SessionDocument): Promise<SessionDocument> {
 		if (
 			this.status == SessionStatus.Ready ||
 			this.status == SessionStatus.Active ||

@@ -138,7 +138,7 @@
 
 	async function start_session() {
 		if (app_state.session) {
-			app_state.session = await app_state.session.start(true);
+			app_state.session = await app_state.session.start();
 			await start_timer();
 		}
 	}

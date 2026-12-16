@@ -161,20 +161,43 @@ describe('session_doc_methods.start', () => {
                 paused_at: Date.now() - 10000, // paused 10s ago
             }
         });
-        await pausedSession?.start(false);
+        await pausedSession?.start();
         const updated = await sessions.get_active(); // or sessions.get_active()
         expect(updated?.status).toBe(SessionStatus.Active);
     });
 
-    it('should increment cycle if increment_cycle is true and pomo_type is Pomo', async () => {
+    it('should keep the cycle of the session it starts', async () => {
         const cycleSession = await sessions.new({
             time_target: 1500,
             pomo_type: PomoType.Pomo,
             cycle: 1,
         });
-        await cycleSession?.start(true);
-        const updated = await sessions.get_active();
-        expect(updated?.cycle).toBe(2);
+        const started = await cycleSession?.start();
+        expect(started?.status).toBe(SessionStatus.Active);
+        expect(started?.cycle).toBe(1);
+    });
+
+    it('should advance the cycle when a pomodoro creates the next pomodoro', async () => {
+        const pomo = await sessions.new({
+            time_target: 1500,
+            pomo_type: PomoType.Pomo,
+            cycle: 3,
+        });
+        const readyPomo = await pomo?.incrementalUpdate({
+            $set: { status: SessionStatus.Ready }
+        });
+
+        const shortBreak = await readyPomo?.next();
+        expect(shortBreak?.pomo_type).toBe(PomoType.ShortBreak);
+        expect(shortBreak?.cycle).toBe(3);
+
+        const readyBreak = await shortBreak?.incrementalUpdate({
+            $set: { status: SessionStatus.Ready }
+        });
+
+        const nextPomo = await readyBreak?.next();
+        expect(nextPomo?.pomo_type).toBe(PomoType.Pomo);
+        expect(nextPomo?.cycle).toBe(4);
     });
 });
 
