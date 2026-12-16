@@ -28,6 +28,24 @@ function setup_sessions_subscription() {
 	);
 }
 
+/**
+ * Suspends session replication while a session is ticking, because every tick writes
+ * the elapsed time and would otherwise be pushed to the server once per second.
+ */
+export async function suspend_sessions_sync(): Promise<void> {
+	await sessions_sync_state?.pause();
+}
+
+/**
+ * Resumes session replication. Does nothing while nobody is signed in, since there is
+ * no user to replicate to.
+ */
+export async function resume_sessions_sync(): Promise<void> {
+	if (client?.authStore.isValid && client.authStore.record?.id) {
+		await sessions_sync_state?.start();
+	}
+}
+
 export async function setup_sessions_sync() {
 	sessions_sync_state = replicateRxCollection({
 		collection: db.sessions,

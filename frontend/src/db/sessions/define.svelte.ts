@@ -12,7 +12,7 @@ import type { VineTreeNode } from 'src/vines/vine-tree.svelte';
 
 import { db, kairos_state } from '../db';
 import type { VinesDocument } from '../vines/define';
-import { sessions_sync_state } from './client';
+import { resume_sessions_sync, suspend_sessions_sync } from './client';
 import { SessionError, SessionErrorFactory, SessionErrorType } from './errors';
 
 export const session_schema_literal = {
@@ -199,7 +199,7 @@ export const session_doc_methods: SessionDocMethods = {
 			);
 		}
 
-		await sessions_sync_state?.pause();
+		await suspend_sessions_sync();
 
 		if (this.status == SessionStatus.Paused) {
 			if (this.paused_at) {
@@ -252,7 +252,7 @@ export const session_doc_methods: SessionDocMethods = {
 			);
 		}
 
-		await sessions_sync_state?.start();
+		await resume_sessions_sync();
 
 		// Calculate remaining time based on actual time, not tick count
 		const remaining_ms = Math.max(0, (this.time_end ?? 0) - Date.now());
@@ -286,7 +286,7 @@ export const session_doc_methods: SessionDocMethods = {
 			);
 		}
 
-		await sessions_sync_state?.start();
+		await resume_sessions_sync();
 
 		if (this.status == SessionStatus.Paused && this.paused_at) {
 			await this.incrementalModify((s) => {

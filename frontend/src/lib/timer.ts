@@ -1,3 +1,4 @@
+import { resume_sessions_sync } from "../db/sessions/client";
 import { attribute_elapsed, SessionStatus, type SessionDocument } from "../db/sessions/define.svelte";
 import type { AppState } from "./context";
 import { Logger } from "./logger";
@@ -72,7 +73,6 @@ async function handle_session_complete(
             await app_state.wake_lock.release();
             app_state.wake_lock = null;
         }
-
     }
 
     document.title = 'Kairos';
@@ -88,9 +88,14 @@ async function handle_session_complete(
         },
     });
 
-    if (app_state.settings?.auto_start) {
-        const new_session = await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
+    const new_session = await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
 
+    // The finished session and the one that follows it leave in a single request. With
+    // auto_start the next session suspends replication right after this, but a push that
+    // has started is not cancelled by it, so a boundary still costs exactly one request.
+    await resume_sessions_sync();
+
+    if (app_state.settings?.auto_start) {
         return await new_session?.start() ?? app_state.session;
-    } else return await app_state.session!.next(undefined, app_state.active_vine ?? undefined);
+    } else return new_session;
 }
