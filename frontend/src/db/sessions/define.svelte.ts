@@ -343,17 +343,12 @@ export const session_doc_methods: SessionDocMethods = {
 			vine,
 		} as SessionNewOpts);
 	},
+	/**
+	 * Sum of the day buckets of this document's newest revision, read from the document
+	 * cache, so a handle that is behind on writes still reports the current total.
+	 */
 	get_time_elapsed: function (this: SessionDocument): number {
-		this.getLatest();
-		if (this.time_elapsed) {
-			let total = 0;
-			for (const entry in this.time_elapsed) {
-				total += this.time_elapsed[entry];
-			}
-			return total;
-		} else {
-			return 0;
-		}
+		return total_elapsed_seconds(this.getLatest().time_elapsed as Record<string, number>);
 	},
 };
 
@@ -447,14 +442,20 @@ export const session_collection_methods: SessionCollectionMethods = {
  * the stored total and `total_seconds` is attributed to today, so a session that
  * spans midnight keeps yesterday's share instead of counting it twice.
  */
+/** Total number of seconds recorded across the day buckets of a session. */
+export function total_elapsed_seconds(
+	time_elapsed: Record<string, number> | null | undefined,
+): number {
+	return Object.values(time_elapsed ?? {}).reduce((total, elapsed) => total + (elapsed ?? 0), 0);
+}
+
 export function attribute_elapsed(
 	time_elapsed: Record<string, number> | null | undefined,
 	total_seconds: number,
 	now = new Date(),
 ): Record<string, number> {
 	const buckets: Record<string, number> = { ...(time_elapsed ?? {}) };
-	const attributed = Object.values(buckets).reduce((sum, elapsed) => sum + (elapsed ?? 0), 0);
-	const delta = total_seconds - attributed;
+	const delta = total_seconds - total_elapsed_seconds(buckets);
 
 	if (delta === 0) return buckets;
 
