@@ -246,27 +246,32 @@ export const session_doc_methods: SessionDocMethods = {
 		}
 	},
 	pause: async function (this: SessionDocument): Promise<SessionDocument> {
-		if (this.status != SessionStatus.Active) {
+		// Read from the newest revision: the page's handle can be behind on writes
+		// made from outside the timer (travel buttons, sync pulls), and pausing
+		// against a stale `time_end` would record the wrong elapsed time.
+		const latest = this.getLatest();
+
+		if (latest.status != SessionStatus.Active) {
 			throw SessionErrorFactory.invalid_state(
 				'tried to pause an non-active session',
 				'session.start',
-				this.id,
-				{ status: this.status },
+				latest.id,
+				{ status: latest.status },
 			);
 		}
 
 		await resume_sessions_sync();
 
 		// Calculate remaining time based on actual time, not tick count
-		const remaining_ms = Math.max(0, (this.time_end ?? 0) - Date.now());
+		const remaining_ms = Math.max(0, (latest.time_end ?? 0) - Date.now());
 		const remaining_seconds = Math.ceil(remaining_ms / 1000);
 
 		const time_elapsed = attribute_elapsed(
-			this.time_elapsed as Record<string, number>,
-			this.time_target - remaining_seconds,
+			latest.time_elapsed as Record<string, number>,
+			latest.time_target - remaining_seconds,
 		);
 
-		return await this.incrementalUpdate({
+		return await latest.incrementalUpdate({
 			$set: {
 				status: SessionStatus.Paused,
 				time_elapsed,
@@ -280,21 +285,28 @@ export const session_doc_methods: SessionDocMethods = {
 		override_type?: PomoType,
 		vine?: VineTreeNode,
 	): Promise<SessionDocument | null> {
-		if (this.status == SessionStatus.Ready) {
+		// Read from the newest revision: the page's handle can be behind on writes
+		// made from outside the timer (travel buttons, sync pulls), and skipping
+		// against a stale `time_end` would record the wrong elapsed time.
+		const latest = this.getLatest();
+
+		if (latest.status == SessionStatus.Ready) {
 			throw SessionErrorFactory.invalid_state(
 				'cannot skip an already finished session',
 				'session.skip',
-				this.id,
-				{ status: this.status },
+				latest.id,
+				{ status: latest.status },
 			);
 		}
 
 		await resume_sessions_sync();
 
-		if (this.status == SessionStatus.Paused && this.paused_at) {
-			const paused_at = this.paused_at;
+		let updated: SessionDocument;
 
-			await this.incrementalModify((s) => {
+		if (latest.status == SessionStatus.Paused && latest.paused_at) {
+			const paused_at = latest.paused_at;
+
+			updated = await latest.incrementalModify((s) => {
 				s.pauses?.push({
 					timestamp: new Date(paused_at).toISOString().replace('T', ' '),
 					duration: pause_duration_seconds(paused_at),
@@ -305,15 +317,15 @@ export const session_doc_methods: SessionDocMethods = {
 			});
 		} else {
 			// Calculate remaining time based on actual time, not tick count
-			const remaining_ms = Math.max(0, (this.time_end ?? 0) - Date.now());
+			const remaining_ms = Math.max(0, (latest.time_end ?? 0) - Date.now());
 			const remaining_seconds = Math.ceil(remaining_ms / 1000);
 
 			const time_elapsed = attribute_elapsed(
-				this.time_elapsed as Record<string, number>,
-				this.time_target - remaining_seconds,
+				latest.time_elapsed as Record<string, number>,
+				latest.time_target - remaining_seconds,
 			);
 
-			await this.incrementalUpdate({
+			updated = await latest.incrementalUpdate({
 				$set: {
 					status: SessionStatus.Skipped,
 					time_elapsed,
@@ -323,7 +335,7 @@ export const session_doc_methods: SessionDocMethods = {
 			});
 		}
 
-		return await this.next(override_type, vine);
+		return await updated.next(override_type, vine);
 	},
 	next: async function (
 		this: SessionDocument,
