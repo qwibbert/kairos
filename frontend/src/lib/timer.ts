@@ -15,45 +15,59 @@ import { release_wake_lock } from "./wake_lock";
  */
 const PERSIST_INTERVAL_MS = 15_000;
 
-export async function tick(app_state: AppState): Promise<SessionDocument | null> {
-    if (app_state.session) {
-        // The page holds the revision it was handed last, and between flushes that is not
-        // the newest one: the travel buttons move `time_end` from outside the timer.
-        const session = app_state.session.getLatest();
-        const now = Date.now();
-        const remaining_ms = Math.max(0, (session.time_end ?? 0) - now);
-        const remaining_seconds_total = Math.ceil(remaining_ms / 1000);
-        const remaining_minutes = Math.floor(remaining_seconds_total / 60);
-        const remaining_seconds = remaining_seconds_total % 60;
+/**
+ * The outcome of a single tick. A completion is reported separately so the caller can
+ * create the follow-up session only after confirming the tick is not stale — creating it
+ * inside the tick would leave an orphaned document behind when a user action (pause,
+ * skip) replaces the session while the tick is in flight.
+ */
+type TickResult =
+    | { type: 'completed'; session: SessionDocument }
+    | { type: 'running'; session: SessionDocument }
+    | { type: 'idle' };
 
-        const time_elapsed = attribute_elapsed(
-            session.time_elapsed as Record<string, number>,
-            session.time_target - remaining_seconds_total
-        );
+export async function tick(app_state: AppState): Promise<TickResult> {
+    if (!app_state.session) return { type: 'idle' };
 
-        const formatted_seconds = remaining_seconds < 10 ? `0${remaining_seconds}` : remaining_seconds;
-        document.title = `${remaining_minutes}:${formatted_seconds} | Kairos`;
+    // The page holds the revision it was handed last, and between flushes that is not
+    // the newest one: the travel buttons move `time_end` from outside the timer.
+    const session = app_state.session.getLatest();
+    const now = Date.now();
+    const remaining_ms = Math.max(0, (session.time_end ?? 0) - now);
+    const remaining_seconds_total = Math.ceil(remaining_ms / 1000);
+    const remaining_minutes = Math.floor(remaining_seconds_total / 60);
+    const remaining_seconds = remaining_seconds_total % 60;
 
-        // Check completion
-        if (remaining_ms <= 0) {
-            return await handle_session_complete(app_state, session, time_elapsed);
-        }
+    const time_elapsed = attribute_elapsed(
+        session.time_elapsed as Record<string, number>,
+        session.time_target - remaining_seconds_total
+    );
 
-        // Nothing to write this second, but the newest revision still goes back to the page
-        // so a move made from outside the timer shows up without waiting for the next flush.
-        if (now - app_state.last_persist_at < PERSIST_INTERVAL_MS) return session;
+    const formatted_seconds = remaining_seconds < 10 ? `0${remaining_seconds}` : remaining_seconds;
+    document.title = `${remaining_minutes}:${formatted_seconds} | Kairos`;
 
-        app_state.last_persist_at = now;
-
-        return await session.incrementalUpdate({
-            $set: {
-                time_elapsed,
-                updated_at: new Date().toISOString().replace('T', ' '),
-            },
-        });
-    } else {
-        return null;
+    // Check completion
+    if (remaining_ms <= 0) {
+        await handle_session_complete(app_state, session, time_elapsed);
+        return { type: 'completed', session };
     }
+
+    // Nothing to write this second, but the newest revision still goes back to the page
+    // so a move made from outside the timer shows up without waiting for the next flush.
+    if (now - app_state.last_persist_at < PERSIST_INTERVAL_MS) {
+        return { type: 'running', session };
+    }
+
+    app_state.last_persist_at = now;
+
+    const updated = await session.incrementalUpdate({
+        $set: {
+            time_elapsed,
+            updated_at: new Date().toISOString().replace('T', ' '),
+        },
+    });
+
+    return { type: 'running', session: updated };
 }
 
 /**
@@ -71,11 +85,34 @@ export async function tick_guarded(app_state: AppState): Promise<void> {
     const ticked = app_state.session;
 
     try {
-        const updated = await tick(app_state);
+        const result = await tick(app_state);
 
         // Pausing or skipping replaces the session while the tick was in flight,
-        // in which case the user action wins over this tick's stale result
-        if (app_state.session === ticked) app_state.session = updated;
+        // in which case the user action wins over this tick's stale result. The
+        // follow-up session is created only below this check, so a discarded tick
+        // never leaves an orphaned document in the database.
+        if (app_state.session !== ticked) return;
+
+        if (result.type === 'completed') {
+            const new_session = await result.session.next(
+                undefined,
+                app_state.active_vine ?? undefined,
+            );
+
+            // The finished session and the one that follows it leave in a single
+            // request. With auto_start the next session suspends replication right
+            // after this, but a push that has started is not cancelled by it, so a
+            // boundary still costs exactly one request.
+            await resume_sessions_sync();
+
+            if (app_state.settings?.auto_start) {
+                app_state.session = await new_session?.start() ?? app_state.session;
+            } else {
+                app_state.session = new_session;
+            }
+        } else if (result.type === 'running') {
+            app_state.session = result.session;
+        }
     } catch (err) {
         Logger.error(`Ticking the timer failed: ${err}`);
     } finally {
@@ -83,11 +120,16 @@ export async function tick_guarded(app_state: AppState): Promise<void> {
     }
 }
 
+/**
+ * Marks a finished session as Ready, plays the finish sound and stops the timer when
+ * auto-start is off. Creating the follow-up session is left to the caller so it can be
+ * skipped when a user action replaced the session while this was running.
+ */
 async function handle_session_complete(
     app_state: AppState,
     session: SessionDocument,
     time_elapsed: Record<string, number>,
-): Promise<SessionDocument | null> {
+): Promise<void> {
     if (!app_state.settings?.auto_start) {
         clearInterval(app_state.timer_interval);
         app_state.timer_interval = null;
@@ -109,15 +151,4 @@ async function handle_session_complete(
     });
 
     app_state.last_persist_at = Date.now();
-
-    const new_session = await session.next(undefined, app_state.active_vine ?? undefined);
-
-    // The finished session and the one that follows it leave in a single request. With
-    // auto_start the next session suspends replication right after this, but a push that
-    // has started is not cancelled by it, so a boundary still costs exactly one request.
-    await resume_sessions_sync();
-
-    if (app_state.settings?.auto_start) {
-        return await new_session?.start() ?? app_state.session;
-    } else return new_session;
 }
