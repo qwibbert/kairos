@@ -34,13 +34,23 @@ export async function tick(app_state: AppState): Promise<TickResult> {
     const session = app_state.session.getLatest();
     const now = Date.now();
     const remaining_ms = Math.max(0, (session.time_end ?? 0) - now);
+
+    // Display: ceil so the countdown shows 1 until the very end.
     const remaining_seconds_total = Math.ceil(remaining_ms / 1000);
     const remaining_minutes = Math.floor(remaining_seconds_total / 60);
     const remaining_seconds = remaining_seconds_total % 60;
 
+    // Elapsed: round to the nearest second. Deriving elapsed from ceiled
+    // remaining time (time_target - ceil(remaining)) would under-count by
+    // up to a full second; rounding the elapsed value itself halves that.
+    const elapsed_seconds = Math.min(
+        session.time_target,
+        Math.max(0, Math.round(session.time_target - remaining_ms / 1000)),
+    );
+
     const time_elapsed = attribute_elapsed(
         session.time_elapsed as Record<string, number>,
-        session.time_target - remaining_seconds_total
+        elapsed_seconds
     );
 
     const formatted_seconds = remaining_seconds < 10 ? `0${remaining_seconds}` : remaining_seconds;
@@ -141,13 +151,16 @@ async function handle_session_complete(
 
     await play_timer_finish_sound();
 
-    await session.incrementalUpdate({
-        $set: {
-            status: SessionStatus.Ready,
-            time_elapsed,
-            date_finished: Date.now(),
-            updated_at: new Date().toISOString().replace('T', ' '),
-        },
+    await session.incrementalModify((s) => {
+        s.status = SessionStatus.Ready;
+        s.time_elapsed = time_elapsed;
+        s.date_finished = Date.now();
+        // A completed session is no longer paused; clear any stale paused_at
+        // left behind by a previous pause/resume cycle (start() does not
+        // clear it on resume).
+        s.paused_at = undefined;
+        s.updated_at = new Date().toISOString().replace('T', ' ');
+        return s;
     });
 
     app_state.last_persist_at = Date.now();

@@ -264,11 +264,16 @@ export const session_doc_methods: SessionDocMethods = {
 
 		// Calculate remaining time based on actual time, not tick count
 		const remaining_ms = Math.max(0, (latest.time_end ?? 0) - Date.now());
-		const remaining_seconds = Math.ceil(remaining_ms / 1000);
+		// Round elapsed to the nearest second; deriving it from ceiled remaining
+		// time would under-count by up to a full second.
+		const elapsed_seconds = Math.min(
+			latest.time_target,
+			Math.max(0, Math.round(latest.time_target - remaining_ms / 1000)),
+		);
 
 		const time_elapsed = attribute_elapsed(
 			latest.time_elapsed as Record<string, number>,
-			latest.time_target - remaining_seconds,
+			elapsed_seconds,
 		);
 
 		return await latest.incrementalUpdate({
@@ -318,11 +323,16 @@ export const session_doc_methods: SessionDocMethods = {
 		} else {
 			// Calculate remaining time based on actual time, not tick count
 			const remaining_ms = Math.max(0, (latest.time_end ?? 0) - Date.now());
-			const remaining_seconds = Math.ceil(remaining_ms / 1000);
+			// Round elapsed to the nearest second; deriving it from ceiled
+			// remaining time would under-count by up to a full second.
+			const elapsed_seconds = Math.min(
+				latest.time_target,
+				Math.max(0, Math.round(latest.time_target - remaining_ms / 1000)),
+			);
 
 			const time_elapsed = attribute_elapsed(
 				latest.time_elapsed as Record<string, number>,
-				latest.time_target - remaining_seconds,
+				elapsed_seconds,
 			);
 
 			updated = await latest.incrementalModify((s) => {
