@@ -325,13 +325,15 @@ export const session_doc_methods: SessionDocMethods = {
 				latest.time_target - remaining_seconds,
 			);
 
-			updated = await latest.incrementalUpdate({
-				$set: {
-					status: SessionStatus.Skipped,
-					time_elapsed,
-					paused_at: Date.now(),
-					updated_at: new Date().toISOString().replace('T', ' '),
-				},
+			updated = await latest.incrementalModify((s) => {
+				s.status = SessionStatus.Skipped;
+				s.time_elapsed = time_elapsed;
+				// An active session was never paused, so it must not carry a
+				// paused_at timestamp. Clear any stale value left behind by a
+				// previous pause/resume cycle.
+				s.paused_at = undefined;
+				s.updated_at = new Date().toISOString().replace('T', ' ');
+				return s;
 			});
 		}
 
