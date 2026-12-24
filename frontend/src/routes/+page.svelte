@@ -210,6 +210,11 @@
 			// If so, skip this session
 			if (app_state.session && app_state.session.get_time_elapsed() != 0) {
 				app_state.session = await app_state.session.skip(type, app_state.active_vine ?? undefined);
+			} else if (app_state.session) {
+				// Fresh session with no elapsed time: replace it with one of the
+				// selected type. next() applies the same cycle rules as skipping:
+				// breaks keep the current cycle, a pomodoro advances it.
+				app_state.session = await app_state.session.next(type, app_state.active_vine ?? undefined);
 			} else {
 				const time_target = await Settings.readSetting(
 					type == PomoType.Pomo
