@@ -1,3 +1,32 @@
+## v0.10.1 (2026-12-26)
+
+This release is all about the timer. Sessions now keep running when they cross midnight, no longer complete twice, and sync to the server as soon as they finish instead of waiting for a reload. Pausing, skipping and resuming record elapsed time and pause duration correctly, the pomodoro length and cycle count are inherited properly when switching session types, and the screen wake lock is re-acquired when returning to the app. Study time is counted on the right day in every timezone, and the running session is no longer written to the database every second.
+
+### Fix
+
+- Timer breaking when a session crosses midnight
+- Sessions completing twice when a timer tick takes longer than its interval
+- Finished sessions not syncing until the app is reloaded
+- Resumed sessions pushing once per write after a reload
+- Study time counted on the wrong day outside of UTC
+- Wake lock not re-acquired after switching tabs
+- Pause duration using the wrong unit for resumed or skipped sessions
+- Elapsed time computed from a stale session revision when pausing or skipping
+- Pomodoro length not inherited from the session fallbacks
+- Cycle count not inherited when replacing a fresh session via the type buttons
+- Orphaned session when a user action races timer completion
+- paused_at set when skipping an active session and not cleared on completion
+- Elapsed time rounded inaccurately
+- Copy-pasted vine error handling in the sessions sync push
+
+### Perf
+
+- Stop writing the running session to the database once per second
+
+### Refactor
+
+- Remove the unused increment_cycle argument from session start
+
 ## v0.10.0 (2026-12-13)
 
 This release makes Kairos work offline. The app is installable as a progressive web app, keeps running when the connection drops or the server is unreachable, and notifies you when a new version has been deployed. Courses also gained lifecycle support: courses available in several academic years no longer show up once per year, imported courses can be updated when newer metadata is published, and discontinued courses are flagged.
